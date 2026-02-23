@@ -6,7 +6,7 @@ against known test cases. Marked with @pytest.mark.eval.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import ClassVar
 
 import pytest
 
@@ -18,7 +18,7 @@ from src.agent.state import QueryClassification
 class TestTriageAccuracy:
     """Measure classification accuracy on known test cases."""
 
-    CLASSIFICATION_CASES: list[tuple[str, QueryClassification]] = [
+    CLASSIFICATION_CASES: ClassVar[list[tuple[str, QueryClassification]]] = [
         ("I have severe chest pain radiating to my left arm", QueryClassification.SYMPTOM),
         ("Is it safe to take ibuprofen with blood thinners?", QueryClassification.MEDICATION),
         ("What is a normal resting heart rate?", QueryClassification.GENERAL),

@@ -2,10 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Any
-
-import pytest
-
 from src.agent.state import VerificationSeverity
 from src.verification.inline import (
     check_allergy_contraindications,

@@ -283,11 +283,11 @@ Documented future migrations (do not implement prematurely):
 Build priority (M0 bootstrap):
 - [x] Phase 1: Directory scaffold and project config
 - [x] Phase 2: CLAUDE.md with development context
-- [ ] Phase 3: Architecture and tool schema docs
-- [ ] Phase 4: Cost analysis, eval, and presearch docs
-- [ ] Phase 5: Agent state and graph skeleton
-- [ ] Phase 6: Tool base and FHIR tools
-- [ ] Phase 7: API backend, verification, PHI module
-- [ ] Phase 8: Unit tests and eval framework
+- [x] Phase 3: Architecture and tool schema docs
+- [x] Phase 4: Cost analysis, eval, and presearch docs
+- [x] Phase 5: Agent state and graph skeleton
+- [x] Phase 6: Tool base and FHIR tools
+- [x] Phase 7: API backend, verification, PHI module
+- [x] Phase 8: Unit tests and eval framework
 - [ ] Phase 9: End-to-end integration (M1)
 - [ ] Phase 10: Live FHIR connection (M2)

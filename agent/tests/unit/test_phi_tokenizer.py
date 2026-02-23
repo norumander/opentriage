@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import os
 
-import pytest
-
 from src.phi.patterns import find_all_phi
 from src.phi.tokenizer import rehydrate_phi, tokenize_phi
 

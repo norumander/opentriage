@@ -8,12 +8,11 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-from src.api.schemas import TriageRequest, TriageResponse
 from src.agent.state import AgentState
+from src.api.schemas import TriageRequest, TriageResponse
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -27,10 +26,7 @@ async def triage(request: TriageRequest) -> TriageResponse:
     """
     # TODO(feat): Wire up actual graph execution
     # For now, return a placeholder that demonstrates the response shape
-    initial_state = AgentState(
-        query=request.query,
-        patient_id=request.patient_id,
-    )
+    _ = AgentState(query=request.query, patient_id=request.patient_id)
 
     return TriageResponse(
         response="Triage processing not yet implemented. Graph execution pending.",
@@ -56,8 +52,8 @@ async def triage_ws(websocket: WebSocket) -> None:
             data = await websocket.receive_text()
             request = json.loads(data)
 
-            query = request.get("query", "")
-            patient_id = request.get("patient_id", "")
+            _query = request.get("query", "")  # TODO(feat): use in graph execution
+            _patient_id = request.get("patient_id", "")  # TODO(feat): use in graph execution
 
             # TODO(feat): Wire up streaming graph execution
             # Send progress updates per node

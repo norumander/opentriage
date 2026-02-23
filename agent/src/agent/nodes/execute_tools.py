@@ -10,7 +10,6 @@ from typing import Any
 
 from src.agent.state import QueryClassification
 
-
 # Tool dispatch mapping — determines which tools to call per classification
 TOOL_DISPATCH: dict[str, list[str]] = {
     QueryClassification.SYMPTOM: [
@@ -37,7 +36,7 @@ async def execute_tools(state: dict[str, Any]) -> dict[str, Any]:
     is called with the patient_id and returns a ToolOutput dict.
     """
     classification = state.get("classification", QueryClassification.GENERAL)
-    patient_id = state.get("patient_id", "")
+    _patient_id = state.get("patient_id", "")  # TODO(feat): pass to tool execution
     tool_names = TOOL_DISPATCH.get(classification, ["patient_summary"])
 
     # TODO(feat): Implement actual tool execution with async gather

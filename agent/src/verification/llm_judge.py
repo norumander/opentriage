@@ -13,8 +13,6 @@ from typing import Any
 from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from src.agent.prompts.verification import VERIFICATION_SYSTEM_PROMPT
-
 logger = logging.getLogger(__name__)
 
 

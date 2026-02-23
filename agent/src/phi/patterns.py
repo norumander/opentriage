@@ -37,10 +37,10 @@ EMAIL_PATTERN = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b
 
 # Name pattern: capitalized words near clinical context markers
 # Matches "John Smith" but tries to avoid matching medical terms
+# Uses case-insensitive flag only for the context marker prefix
 NAME_CONTEXT_MARKERS = re.compile(
-    r"(?:patient|name|mr\.|mrs\.|ms\.|dr\.)\s+"
-    r"([A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,2})",
-    re.IGNORECASE,
+    r"(?i:(?:patient|name|mr\.|mrs\.|ms\.|dr\.))\s+"
+    r"([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,1})",
 )
 
 # US address pattern (simplified): number + street + optional city/state/zip
