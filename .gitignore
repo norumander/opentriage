@@ -34,3 +34,9 @@ coverage/js-unit
 
 # phpstan
 tmp-phpstan/*
+
+# OpenTriage agent
+agent/.venv/
+agent/.env
+agent/frontend/node_modules/
+agent/frontend/.next/
