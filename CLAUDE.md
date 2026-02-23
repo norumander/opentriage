@@ -186,3 +186,15 @@ Preserve existing authors/copyrights when editing files.
 - `API_README.md` - REST API docs
 - `FHIR_README.md` - FHIR implementation
 - `tests/Tests/README.md` - Testing guide
+
+## OpenTriage Agent
+
+The `agent/` subdirectory contains the OpenTriage clinical triage agent — a
+LangGraph + FastAPI + Next.js project with its own Python toolchain.
+
+- **Agent development guide:** [`agent/CLAUDE.md`](agent/CLAUDE.md)
+- **Architecture:** [`agent/docs/architecture.md`](agent/docs/architecture.md)
+- **FHIR reference:** [`agent/docs/openemr-fhir-reference.md`](agent/docs/openemr-fhir-reference.md)
+
+The agent has its own `pyproject.toml`, test suite, and linting configuration.
+See `agent/CLAUDE.md` for all development rules and safety requirements.
