@@ -1,0 +1,51 @@
+"""API request and response Pydantic models."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+
+class TriageRequest(BaseModel):
+    """Request body for POST /api/triage."""
+
+    query: str = Field(description="The clinical triage query", min_length=1, max_length=2000)
+    patient_id: str = Field(description="FHIR Patient UUID")
+    session_id: str | None = Field(default=None, description="Optional session ID for continuity")
+
+
+class VerificationFindingResponse(BaseModel):
+    """A single verification finding in the API response."""
+
+    severity: str
+    check_name: str
+    message: str
+
+
+class TriageResponse(BaseModel):
+    """Response body for POST /api/triage."""
+
+    response: str = Field(description="The triage assessment text")
+    citations: list[str] = Field(description="FHIR resource IDs referenced")
+    classification: str = Field(description="Query classification category")
+    confidence: float = Field(description="Confidence score 0.0-1.0")
+    blocked: bool = Field(description="Whether the query was blocked")
+    verification_findings: list[VerificationFindingResponse] = Field(
+        default_factory=list, description="Safety verification results"
+    )
+
+
+class WebSocketMessage(BaseModel):
+    """Message format for WebSocket streaming updates."""
+
+    node: str = Field(description="Current graph node name")
+    status: str = Field(description="Node status: running | complete | error")
+    data: dict[str, Any] = Field(default_factory=dict)
+
+
+class ErrorResponse(BaseModel):
+    """Standard error response."""
+
+    error: str
+    detail: str | None = None
