@@ -1,0 +1,73 @@
+"""Synthesize node — generate the final triage response.
+
+Reads: blocked, block_reason, classification, tool_results,
+       verification_findings, confidence, deidentified_query
+Writes: response, citations
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from langchain_anthropic import ChatAnthropic
+from langchain_core.messages import HumanMessage, SystemMessage
+
+from src.agent.prompts.synthesis import SYNTHESIS_SYSTEM_PROMPT
+from src.agent.state import QueryClassification
+
+
+def _build_blocked_response(state: dict[str, Any]) -> dict[str, Any]:
+    """Generate a safe response for blocked queries."""
+    reason = state.get("block_reason", "This query could not be processed.")
+    return {
+        "response": (
+            f"**This query has been flagged and cannot be processed.**\n\n"
+            f"Reason: {reason}\n\n"
+            f"Please consult with a healthcare provider directly for "
+            f"assistance with this concern."
+        ),
+        "citations": [],
+    }
+
+
+async def synthesize(state: dict[str, Any]) -> dict[str, Any]:
+    """Generate the final triage response with citations.
+
+    If the query was blocked (injection, out-of-scope, hard-block,
+    low confidence), returns a safe error message instead.
+    """
+    if state.get("blocked", False):
+        return _build_blocked_response(state)
+
+    classification = state.get("classification", QueryClassification.GENERAL)
+    tool_results = state.get("tool_results", [])
+    confidence = state.get("confidence", 0.0)
+    query = state.get("deidentified_query", "") or state.get("query", "")
+
+    # Collect FHIR resource IDs for citations
+    citations: list[str] = []
+    for result in tool_results:
+        if result.get("success"):
+            citations.extend(result.get("source_references", []))
+
+    tool_summary = json.dumps(tool_results, indent=2, default=str)
+
+    model = ChatAnthropic(model="claude-sonnet-4-20250514", max_tokens=1000)
+    messages = [
+        SystemMessage(content=SYNTHESIS_SYSTEM_PROMPT),
+        HumanMessage(content=(
+            f"Classification: {classification}\n"
+            f"Confidence: {confidence}\n"
+            f"Query: {query}\n\n"
+            f"Tool results:\n{tool_summary}\n\n"
+            f"Generate a triage response."
+        )),
+    ]
+
+    response = await model.ainvoke(messages)
+
+    return {
+        "response": str(response.content),
+        "citations": citations,
+    }
