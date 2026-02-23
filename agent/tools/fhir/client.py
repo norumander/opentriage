@@ -34,14 +34,14 @@ class FhirClient:
         token_url: str | None = None,
         verify_tls: bool | None = None,
     ) -> None:
-        self.base_url = base_url or os.getenv(
+        self.base_url: str = base_url or os.getenv(
             "FHIR_BASE_URL", "http://localhost:8300/apis/default/fhir"
-        )
-        self.client_id = client_id or os.getenv("FHIR_CLIENT_ID", "")
-        self.client_secret = client_secret or os.getenv("FHIR_CLIENT_SECRET", "")
-        self.token_url = token_url or os.getenv(
+        ) or ""
+        self.client_id: str = client_id or os.getenv("FHIR_CLIENT_ID", "") or ""
+        self.client_secret: str = client_secret or os.getenv("FHIR_CLIENT_SECRET", "") or ""
+        self.token_url: str = token_url or os.getenv(
             "FHIR_TOKEN_URL", "http://localhost:8300/oauth2/default/token"
-        )
+        ) or ""
         verify_env = os.getenv("FHIR_VERIFY_TLS", "true")
         self.verify_tls = verify_tls if verify_tls is not None else (verify_env.lower() != "false")
 

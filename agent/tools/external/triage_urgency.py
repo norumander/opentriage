@@ -51,7 +51,7 @@ class TriageUrgencyTool(BaseTool):
     async def _execute(self, tool_input: ToolInput) -> ToolOutput:
         urgency_input = TriageUrgencyInput(**tool_input.model_dump())
 
-        model = ChatAnthropic(model="claude-sonnet-4-20250514", max_tokens=300)
+        model = ChatAnthropic(model="claude-sonnet-4-20250514", max_tokens=300)  # type: ignore[call-arg]
         messages = [
             SystemMessage(content=URGENCY_SYSTEM_PROMPT),
             HumanMessage(content=(

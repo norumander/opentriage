@@ -33,7 +33,7 @@ async def classify(state: dict[str, Any]) -> dict[str, Any]:
     query = state.get("query", "")
 
     # TODO(perf): Consider using Haiku for classification to reduce cost
-    model = ChatAnthropic(model="claude-sonnet-4-20250514", max_tokens=100)
+    model = ChatAnthropic(model="claude-sonnet-4-20250514", max_tokens=100)  # type: ignore[call-arg]
     messages = [
         SystemMessage(content=CLASSIFICATION_SYSTEM_PROMPT),
         HumanMessage(content=f"Classify this query:\n\n{query}"),

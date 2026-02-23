@@ -5,8 +5,10 @@ Use these for testing drug interaction checks without live API calls.
 
 from __future__ import annotations
 
+from typing import Any
+
 # RxNorm interaction API response for Metformin + Lisinopril (minor interaction)
-MOCK_RXNORM_INTERACTION_MINOR: dict = {
+MOCK_RXNORM_INTERACTION_MINOR: dict[str, Any] = {
     "fullInteractionTypeGroup": [
         {
             "sourceDisclaimer": "DrugBank",
@@ -34,7 +36,7 @@ MOCK_RXNORM_INTERACTION_MINOR: dict = {
 }
 
 # RxNorm interaction API response for Warfarin + Aspirin (major interaction)
-MOCK_RXNORM_INTERACTION_MAJOR: dict = {
+MOCK_RXNORM_INTERACTION_MAJOR: dict[str, Any] = {
     "fullInteractionTypeGroup": [
         {
             "sourceDisclaimer": "DrugBank",
@@ -64,12 +66,12 @@ MOCK_RXNORM_INTERACTION_MAJOR: dict = {
 }
 
 # RxNorm response for no interactions
-MOCK_RXNORM_NO_INTERACTION: dict = {
+MOCK_RXNORM_NO_INTERACTION: dict[str, Any] = {
     "fullInteractionTypeGroup": []
 }
 
 # OpenFDA drug adverse event response (simplified)
-MOCK_OPENFDA_ADVERSE_EVENT: dict = {
+MOCK_OPENFDA_ADVERSE_EVENT: dict[str, Any] = {
     "meta": {
         "results": {"total": 150, "skip": 0, "limit": 1}
     },

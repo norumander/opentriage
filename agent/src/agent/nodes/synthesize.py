@@ -53,7 +53,7 @@ async def synthesize(state: dict[str, Any]) -> dict[str, Any]:
 
     tool_summary = json.dumps(tool_results, indent=2, default=str)
 
-    model = ChatAnthropic(model="claude-sonnet-4-20250514", max_tokens=1000)
+    model = ChatAnthropic(model="claude-sonnet-4-20250514", max_tokens=1000)  # type: ignore[call-arg]
     messages = [
         SystemMessage(content=SYNTHESIS_SYSTEM_PROMPT),
         HumanMessage(content=(

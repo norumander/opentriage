@@ -24,7 +24,7 @@ async def detect_hallucination(
 
     Returns list of flagged claims with explanations.
     """
-    model = ChatAnthropic(model="claude-sonnet-4-20250514", max_tokens=300)
+    model = ChatAnthropic(model="claude-sonnet-4-20250514", max_tokens=300)  # type: ignore[call-arg]
     messages = [
         SystemMessage(content=(
             "You are a fact-checker. Compare the response against the tool results. "
@@ -53,7 +53,7 @@ async def score_confidence(
 
     Considers data completeness, source availability, and query clarity.
     """
-    model = ChatAnthropic(model="claude-sonnet-4-20250514", max_tokens=100)
+    model = ChatAnthropic(model="claude-sonnet-4-20250514", max_tokens=100)  # type: ignore[call-arg]
     messages = [
         SystemMessage(content=(
             "Score confidence in providing a triage assessment (0.0-1.0). "

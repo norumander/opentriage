@@ -6,7 +6,9 @@ is synthetic — no real PHI.
 
 from __future__ import annotations
 
-MOCK_PATIENT: dict = {
+from typing import Any
+
+MOCK_PATIENT: dict[str, Any] = {
     "resourceType": "Patient",
     "id": "946da617-1234-5678-9abc-def012345678",
     "name": [
@@ -29,7 +31,7 @@ MOCK_PATIENT: dict = {
     ],
 }
 
-MOCK_CONDITIONS_BUNDLE: dict = {
+MOCK_CONDITIONS_BUNDLE: dict[str, Any] = {
     "resourceType": "Bundle",
     "type": "searchset",
     "total": 2,
@@ -65,7 +67,7 @@ MOCK_CONDITIONS_BUNDLE: dict = {
     ],
 }
 
-MOCK_ALLERGIES_BUNDLE: dict = {
+MOCK_ALLERGIES_BUNDLE: dict[str, Any] = {
     "resourceType": "Bundle",
     "type": "searchset",
     "total": 1,
@@ -95,7 +97,7 @@ MOCK_ALLERGIES_BUNDLE: dict = {
     ],
 }
 
-MOCK_MEDICATIONS_BUNDLE: dict = {
+MOCK_MEDICATIONS_BUNDLE: dict[str, Any] = {
     "resourceType": "Bundle",
     "type": "searchset",
     "total": 2,
@@ -145,7 +147,7 @@ MOCK_MEDICATIONS_BUNDLE: dict = {
     ],
 }
 
-MOCK_VITALS_BUNDLE: dict = {
+MOCK_VITALS_BUNDLE: dict[str, Any] = {
     "resourceType": "Bundle",
     "type": "searchset",
     "total": 3,

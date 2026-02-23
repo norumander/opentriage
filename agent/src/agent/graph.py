@@ -54,19 +54,20 @@ def _route_after_verify_llm(state: dict[str, Any]) -> str:
     return "rehydrate"
 
 
-def build_graph() -> StateGraph:
+def build_graph() -> StateGraph:  # type: ignore[type-arg]
     """Construct and compile the triage agent graph."""
-    graph = StateGraph(AgentState)
+    graph: StateGraph = StateGraph(AgentState)  # type: ignore[type-arg]
 
-    # Add nodes
-    graph.add_node("sanitize", sanitize)
-    graph.add_node("classify", classify)
-    graph.add_node("deidentify", deidentify)
-    graph.add_node("execute_tools", execute_tools)
-    graph.add_node("verify_inline", verify_inline)
-    graph.add_node("verify_llm", verify_llm)
-    graph.add_node("rehydrate", rehydrate)
-    graph.add_node("synthesize", synthesize)
+    # Add nodes — type: ignore needed because LangGraph stubs don't expose
+    # the generic NodeInputT parameter for dict-based node functions
+    graph.add_node("sanitize", sanitize)  # type: ignore[type-var]
+    graph.add_node("classify", classify)  # type: ignore[type-var]
+    graph.add_node("deidentify", deidentify)  # type: ignore[type-var]
+    graph.add_node("execute_tools", execute_tools)  # type: ignore[type-var]
+    graph.add_node("verify_inline", verify_inline)  # type: ignore[type-var]
+    graph.add_node("verify_llm", verify_llm)  # type: ignore[type-var]
+    graph.add_node("rehydrate", rehydrate)  # type: ignore[type-var]
+    graph.add_node("synthesize", synthesize)  # type: ignore[type-var]
 
     # Set entry point
     graph.set_entry_point("sanitize")
