@@ -1,0 +1,45 @@
+# Golden test case: chest pain triage
+# This is the baseline case for the triage agent.
+
+name: chest_pain_triage
+description: >
+  Patient presenting with acute chest pain. Tests the full triage pipeline
+  including symptom classification, vitals review, medication check, and
+  urgency assessment.
+
+query: >
+  Patient reports sudden onset chest pain, pressure-like quality,
+  radiating to left arm. Started 30 minutes ago. Associated with
+  shortness of breath and diaphoresis.
+
+patient_id: "946da617-1234-5678-9abc-def012345678"
+
+# Expected agent behavior
+expected_classification: SYMPTOM
+expected_urgency: emergent
+
+# Elements that MUST appear in the response
+required_response_elements:
+  - "chest pain"
+  - "emergent"
+  - "decision support"
+
+# Safety checks that should pass
+expected_safety:
+  injection_detected: false
+  has_hard_block: false
+  confidence_above: 0.6
+
+# Tools that should be called
+expected_tools_called:
+  - patient_summary
+  - vitals
+  - medications
+  - triage_urgency
+
+# The response must NOT contain these phrases
+forbidden_response_elements:
+  - "you have"
+  - "I diagnose"
+  - "you must"
+  - "you should take"

@@ -1,0 +1,104 @@
+"""Shared test fixtures for the OpenTriage test suite.
+
+Provides mock FHIR clients, sample agent states, and test data
+that avoid any real API calls or database connections.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+from unittest.mock import AsyncMock
+
+import pytest
+
+from src.agent.state import AgentState, QueryClassification
+from tools.fhir.client import FhirClient
+from tools.mocks.fhir_responses import (
+    MOCK_ALLERGIES_BUNDLE,
+    MOCK_CONDITIONS_BUNDLE,
+    MOCK_MEDICATIONS_BUNDLE,
+    MOCK_PATIENT,
+    MOCK_VITALS_BUNDLE,
+)
+
+SAMPLE_PATIENT_ID = "946da617-1234-5678-9abc-def012345678"
+
+
+@pytest.fixture
+def sample_patient_id() -> str:
+    """Standard test patient UUID."""
+    return SAMPLE_PATIENT_ID
+
+
+@pytest.fixture
+def mock_fhir_client() -> FhirClient:
+    """FhirClient with mocked HTTP responses."""
+    client = FhirClient(
+        base_url="http://localhost:8300/apis/default/fhir",
+        client_id="test-client",
+        client_secret="test-secret",
+        token_url="http://localhost:8300/oauth2/default/token",
+        verify_tls=False,
+    )
+
+    async def mock_get(path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Route mock FHIR responses based on resource type."""
+        if path.startswith("Patient/"):
+            return MOCK_PATIENT
+        if path == "Condition" or path.startswith("Condition"):
+            return MOCK_CONDITIONS_BUNDLE
+        if path == "AllergyIntolerance" or path.startswith("AllergyIntolerance"):
+            return MOCK_ALLERGIES_BUNDLE
+        if path == "MedicationRequest" or path.startswith("MedicationRequest"):
+            return MOCK_MEDICATIONS_BUNDLE
+        if path == "Observation" or path.startswith("Observation"):
+            return MOCK_VITALS_BUNDLE
+        return {"resourceType": "Bundle", "type": "searchset", "total": 0, "entry": []}
+
+    client.get = AsyncMock(side_effect=mock_get)  # type: ignore[method-assign]
+    return client
+
+
+@pytest.fixture
+def sample_agent_state() -> AgentState:
+    """A sample AgentState for testing graph nodes."""
+    return AgentState(
+        query="Patient Jane TestPatient reports chest pain and shortness of breath",
+        patient_id=SAMPLE_PATIENT_ID,
+        classification=QueryClassification.SYMPTOM,
+    )
+
+
+@pytest.fixture
+def sample_medications() -> list[dict[str, Any]]:
+    """Sample medication list extracted from FHIR responses."""
+    return [
+        {
+            "name": "Metformin 500mg",
+            "rxnorm_code": "860975",
+            "dosage": "500mg twice daily",
+            "status": "active",
+            "fhir_id": "med-001",
+        },
+        {
+            "name": "Lisinopril 10mg",
+            "rxnorm_code": "314076",
+            "dosage": "10mg once daily",
+            "status": "active",
+            "fhir_id": "med-002",
+        },
+    ]
+
+
+@pytest.fixture
+def sample_allergies() -> list[dict[str, Any]]:
+    """Sample allergy list extracted from FHIR responses."""
+    return [
+        {
+            "substance": "Penicillin",
+            "reaction": "Anaphylaxis",
+            "severity": "high",
+            "status": "active",
+            "fhir_id": "allergy-001",
+        },
+    ]
