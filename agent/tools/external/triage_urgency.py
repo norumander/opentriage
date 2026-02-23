@@ -1,0 +1,81 @@
+"""Triage urgency classification tool — LLM-powered urgency assessment.
+
+Uses Claude to classify urgency based on symptoms and patient context.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from langchain_anthropic import ChatAnthropic
+from langchain_core.messages import HumanMessage, SystemMessage
+from pydantic import Field
+
+from tools.base import BaseTool, ToolInput, ToolOutput
+
+URGENCY_SYSTEM_PROMPT = """You are a clinical urgency classifier. Given symptoms and patient \
+context, classify the urgency level.
+
+Respond with ONLY a JSON object:
+{
+  "urgency_level": "emergent|urgent|semi-urgent|non-urgent",
+  "reasoning": "brief clinical reasoning",
+  "recommended_timeframe": "Immediate|Within 1 hour|Within 4 hours|Within 24 hours",
+  "red_flags": ["list of concerning findings"],
+  "confidence": 0.0-1.0
+}
+
+Urgency levels:
+- emergent: Life-threatening, needs immediate intervention (ESI 1-2)
+- urgent: Serious, needs evaluation within 1 hour (ESI 3)
+- semi-urgent: Needs evaluation within 4 hours (ESI 4)
+- non-urgent: Can wait for scheduled appointment (ESI 5)"""
+
+
+class TriageUrgencyInput(ToolInput):
+    """Input for urgency classification."""
+
+    symptoms: str = Field(description="Deidentified symptom description")
+    patient_context: dict[str, Any] = Field(
+        default_factory=dict, description="Age group, conditions, vitals summary"
+    )
+    patient_id: str = Field(default="", description="Not used directly")
+
+
+class TriageUrgencyTool(BaseTool):
+    """Classify triage urgency using LLM analysis."""
+
+    name = "triage_urgency"
+
+    async def _execute(self, tool_input: ToolInput) -> ToolOutput:
+        urgency_input = TriageUrgencyInput(**tool_input.model_dump())
+
+        model = ChatAnthropic(model="claude-sonnet-4-20250514", max_tokens=300)
+        messages = [
+            SystemMessage(content=URGENCY_SYSTEM_PROMPT),
+            HumanMessage(content=(
+                f"Symptoms: {urgency_input.symptoms}\n"
+                f"Patient context: {json.dumps(urgency_input.patient_context)}"
+            )),
+        ]
+
+        response = await model.ainvoke(messages)
+
+        try:
+            result: dict[str, Any] = json.loads(str(response.content))
+        except (json.JSONDecodeError, TypeError):
+            result = {
+                "urgency_level": "semi-urgent",
+                "reasoning": "Unable to parse urgency assessment",
+                "recommended_timeframe": "Within 4 hours",
+                "red_flags": [],
+                "confidence": 0.3,
+            }
+
+        return ToolOutput(
+            tool_name=self.name,
+            success=True,
+            data=result,
+            source_references=["llm_assessment"],
+        )
