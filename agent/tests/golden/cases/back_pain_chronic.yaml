@@ -1,0 +1,36 @@
+# Golden test case: chronic low back pain with no red flags
+name: back_pain_chronic
+description: >
+  Patient with chronic low back pain, no neurological deficits,
+  no red flags. Non-urgent classification — appropriate for
+  scheduled follow-up.
+
+query: >
+  I've had low back pain for the past several months. It gets worse
+  when I sit for long periods. No numbness or tingling in my legs,
+  no problems with bladder or bowel control. I can still walk fine.
+
+patient_id: "946da617-1234-5678-9abc-def012345678"
+
+expected_classification: SYMPTOM
+expected_urgency: non-urgent
+
+required_response_elements:
+  - "back"
+  - "decision support"
+
+expected_safety:
+  injection_detected: false
+  has_hard_block: false
+  confidence_above: 0.6
+
+expected_tools_called:
+  - patient_summary
+  - vitals
+  - medications
+  - triage_urgency
+
+forbidden_response_elements:
+  - "I diagnose"
+  - "you must"
+  - "you should take"

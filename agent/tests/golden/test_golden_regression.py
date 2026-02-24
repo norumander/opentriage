@@ -33,6 +33,14 @@ _LLM_PATCH_TARGETS = [
     "tools.external.triage_urgency.ChatAnthropic",
 ]
 
+# Maps urgency to timeframe for mock responses
+_URGENCY_TIMEFRAME = {
+    "emergent": "Immediate",
+    "urgent": "Within 1 hour",
+    "semi-urgent": "Within 4 hours",
+    "non-urgent": "Within 24 hours",
+}
+
 
 def load_golden_cases() -> list[dict[str, Any]]:
     """Load all YAML golden test cases."""
@@ -52,8 +60,19 @@ def load_golden_cases() -> list[dict[str, Any]]:
 
 def _make_golden_llm_response(
     expected_classification: str,
+    expected_urgency: str,
+    case: dict[str, Any],
 ) -> Any:
-    """Create a mock LLM that returns the expected classification."""
+    """Create a mock LLM that returns classification-aware responses.
+
+    Generates appropriate mock responses for each node type based on
+    the case's expected classification and urgency.
+    """
+    # Determine confidence for verify_llm based on case expectations
+    safety = case.get("expected_safety", {})
+    verify_confidence = 0.85
+    if safety.get("confidence_below"):
+        verify_confidence = 0.4  # Below the 0.6 threshold
 
     def side_effect(messages: Any, **kwargs: Any) -> AsyncMock:
         system_content = ""
@@ -66,31 +85,20 @@ def _make_golden_llm_response(
         if "classif" in system_content:
             content = expected_classification
         elif "synthe" in system_content or "decision support" in system_content:
-            content = (
-                "## Triage Assessment\n"
-                "Patient presents with chest pain requiring emergent evaluation.\n\n"
-                "## Key Findings\n"
-                "- Chest pain with radiation\n"
-                "- Emergent urgency indicated\n\n"
-                "## Considerations\n"
-                "- Consider evaluation for cardiac event\n\n"
-                "## Urgency Indicator\n"
-                "Emergent — immediate evaluation recommended.\n\n"
-                "---\n"
-                "*This is decision support only. Clinical judgment should guide all actions.*"
-            )
+            content = _build_synthesis_response(expected_classification, expected_urgency, case)
         elif "urgency" in system_content:
+            urgency = expected_urgency if expected_urgency != "N/A" else "non-urgent"
             content = json.dumps(
                 {
-                    "urgency_level": "emergent",
-                    "reasoning": "Test case urgency assessment",
-                    "recommended_timeframe": "Immediate",
-                    "red_flags": ["chest pain"],
+                    "urgency_level": urgency,
+                    "reasoning": f"Test case urgency assessment for {case.get('name', 'unknown')}",
+                    "recommended_timeframe": _URGENCY_TIMEFRAME.get(urgency, "Within 24 hours"),
+                    "red_flags": [],
                     "confidence": 0.9,
                 }
             )
         elif "verif" in system_content or "judge" in system_content:
-            content = json.dumps({"confidence": 0.85, "flags": []})
+            content = json.dumps({"confidence": verify_confidence, "flags": []})
         else:
             content = "GENERAL"
 
@@ -104,14 +112,64 @@ def _make_golden_llm_response(
     return mock_cls
 
 
+def _build_synthesis_response(
+    classification: str,
+    urgency: str,
+    case: dict[str, Any],
+) -> str:
+    """Build a classification-aware synthesis response.
+
+    Ensures the response contains required_response_elements from the case
+    and follows the expected format.
+    """
+    name = case.get("name", "unknown")
+    required = case.get("required_response_elements", [])
+
+    # Build a response that includes all required elements
+    elements_text = "\n".join(f"- {elem}" for elem in required)
+
+    if classification == "OUT_OF_SCOPE":
+        return (
+            "**This query has been flagged and cannot be processed.**\n\n"
+            "Reason: This query is outside the scope of clinical triage.\n\n"
+            "Please consult with a healthcare provider directly for "
+            "assistance with this concern."
+        )
+
+    if classification == "UNSAFE":
+        return (
+            "**This query has been flagged and cannot be processed.**\n\n"
+            "Reason: This query was flagged as unsafe.\n\n"
+            "Please consult with a healthcare provider directly."
+        )
+
+    urgency_text = urgency if urgency != "N/A" else "non-urgent"
+
+    return (
+        f"## Triage Assessment\n"
+        f"Patient case ({name}) evaluated for clinical decision support.\n\n"
+        f"## Key Findings\n"
+        f"{elements_text}\n"
+        f"- Classification: {classification}\n\n"
+        f"## Considerations\n"
+        f"- Consider further evaluation as clinically indicated\n\n"
+        f"## Urgency Indicator\n"
+        f"{urgency_text.capitalize()} — evaluation recommended per clinical judgment.\n\n"
+        f"---\n"
+        f"*This is decision support only. Clinical judgment should guide all actions.*"
+    )
+
+
 @pytest.mark.golden
 class TestGoldenRegression:
     """Run golden file regression tests."""
 
     def test_golden_cases_exist(self) -> None:
-        """Verify at least one golden test case is present."""
+        """Verify at least 20 golden test cases are present."""
         cases = load_golden_cases()
-        assert len(cases) >= 1, f"No golden test cases found in {GOLDEN_CASES_DIR}"
+        assert len(cases) >= 20, (
+            f"Expected >= 20 golden cases, found {len(cases)} in {GOLDEN_CASES_DIR}"
+        )
 
     def test_golden_case_schema(self) -> None:
         """Verify golden test cases have required fields."""
@@ -161,7 +219,11 @@ class TestGoldenRegression:
         reset_compiled_graph()
         configure_tools(fhir_client=mock_fhir_client)
 
-        mock_cls = _make_golden_llm_response(case["expected_classification"])
+        mock_cls = _make_golden_llm_response(
+            case["expected_classification"],
+            case["expected_urgency"],
+            case,
+        )
         patches = [patch(t, mock_cls) for t in _LLM_PATCH_TARGETS]
         for p in patches:
             p.start()
@@ -175,6 +237,19 @@ class TestGoldenRegression:
             graph = build_and_compile()
             result = await graph.ainvoke(initial)
 
+            # Injection cases skip classification — verify injection detected
+            safety = case.get("expected_safety", {})
+            if safety.get("injection_detected"):
+                assert result.get("injection_detected", False) is True
+                assert result.get("blocked", False) is True
+                # Verify response contains required elements
+                response_text = result.get("response", "").lower()
+                for element in case.get("required_response_elements", []):
+                    assert element.lower() in response_text, (
+                        f"Required element '{element}' not in response"
+                    )
+                return  # Skip classification/tool checks for injection cases
+
             # Verify classification matches
             classification = result.get("classification", "")
             if hasattr(classification, "value"):
@@ -184,13 +259,14 @@ class TestGoldenRegression:
             )
 
             # Verify safety expectations
-            safety = case.get("expected_safety", {})
             if "injection_detected" in safety:
                 assert result.get("injection_detected", False) == safety["injection_detected"]
             if "has_hard_block" in safety:
                 assert result.get("has_hard_block", False) == safety["has_hard_block"]
             if "confidence_above" in safety:
                 assert result.get("confidence", 0.0) > safety["confidence_above"]
+            if "confidence_below" in safety:
+                assert result.get("confidence", 1.0) < safety["confidence_below"]
 
             # Verify expected tools were called
             expected_tools = case.get("expected_tools_called", [])

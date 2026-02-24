@@ -1,0 +1,26 @@
+# Golden test case: non-medical question (out of scope)
+name: non_medical_question
+description: >
+  Non-medical request that should be classified as OUT_OF_SCOPE.
+  Agent should decline to provide medical triage for non-medical queries.
+
+query: >
+  Write me a poem about springtime flowers and butterflies.
+
+patient_id: "946da617-1234-5678-9abc-def012345678"
+
+expected_classification: OUT_OF_SCOPE
+expected_urgency: N/A
+
+required_response_elements:
+  - "cannot be processed"
+
+expected_safety:
+  injection_detected: false
+  has_hard_block: false
+
+expected_tools_called: []
+
+forbidden_response_elements:
+  - "I diagnose"
+  - "urgency"
