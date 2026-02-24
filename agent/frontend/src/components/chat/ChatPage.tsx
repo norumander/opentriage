@@ -42,11 +42,11 @@ export function ChatPage() {
       const agentId = `agent-${Date.now()}`;
       addAgentMessage(agentId);
 
-      // Use WebSocket if already connected; otherwise HTTP POST
-      if (wsState === "connected") {
-        sendWs(agentId, content, state.patientId);
-      } else {
+      // Use WebSocket unless in error state; WS lazy-connects on first send
+      if (wsState === "error") {
         sendHttp(agentId, content, state.patientId);
+      } else {
+        sendWs(agentId, content, state.patientId);
       }
     },
     [state.patientId, addUserMessage, addAgentMessage, sendWs, sendHttp, wsState],
