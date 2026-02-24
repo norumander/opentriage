@@ -217,18 +217,10 @@ class LabResultsOutput(ToolOutput):
     # FHIR: GET /fhir/Observation?patient={uuid}&category=laboratory
 ```
 
-### 7. EncounterHistoryTool
+### 7. EncounterHistoryTool (Implemented)
 
-```python
-class EncounterHistoryInput(ToolInput):
-    count: int = 5
-    encounter_type: str | None = None
-
-class EncounterHistoryOutput(ToolOutput):
-    tool_name: str = "encounter_history"
-    # TODO(feat): Implement after MVP
-    # FHIR: GET /fhir/Encounter?patient={uuid}&_sort=-date
-```
+See `tools/fhir/encounters.py` — retrieves recent encounters via
+`GET /fhir/Encounter?patient={uuid}&_sort=-date`.
 
 ### 8. ClinicalGuidelineTool
 
