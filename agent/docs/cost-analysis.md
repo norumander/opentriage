@@ -73,6 +73,11 @@ Track actual costs here as development progresses.
 | 2026-02-23 | M1 dev | test/golden-eval-execution | 51 | 153,361 | 5,216,042 | 6,561 | $11.19 | Golden execution + eval |
 | 2026-02-23 | M1 dev | (master overhead) | 67 | 161,247 | 2,995,238 | 2,647 | $7.71 | Planning, reading, merging |
 | | **M1 total** | | **271** | **451,122** | **24,269,969** | **37,051** | **$47.64** | **25 min session, Opus 4.6** |
+| 2026-02-23 | M2 dev | feat/fhir-jwt-auth | ~30 | ~15,000 | ~1,800,000 | ~4,500 | ~$3.50 | JWT auth + FhirClient |
+| 2026-02-23 | M2 dev | feat/fhir-bootstrap | ~15 | ~5,000 | ~500,000 | ~3,000 | ~$1.50 | Bootstrap + seed scripts |
+| 2026-02-23 | M2 dev | feat/openfda-drug-labels | ~20 | ~8,000 | ~600,000 | ~4,000 | ~$2.00 | OpenFDA labels + verify |
+| 2026-02-23 | M2 dev | test/live-fhir-integration | ~20 | ~8,000 | ~600,000 | ~4,000 | ~$2.00 | Live tests + docs |
+| | **M2 total** | | **~85** | **~36,000** | **~3,500,000** | **~15,500** | **~$9.00** | **4 branches, Opus 4.6** |
 
 ### Pricing Reference (Claude Opus 4.6)
 

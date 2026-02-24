@@ -22,7 +22,12 @@ agent/
 ├── CLAUDE.md                   # THIS FILE — agentic development rules
 ├── CHANGELOG.md                # Milestone tracker
 ├── .env.example                # Required environment variables
+├── scripts/
+│   ├── bootstrap_fhir.py       # FHIR client registration + key management
+│   └── seed_test_data.py       # Test data seeding via FHIR API
 ├── src/
+│   ├── auth/
+│   │   └── jwt_assertion.py    # RS384 JWT assertion for SMART Backend Services
 │   ├── agent/
 │   │   ├── state.py            # AgentState dataclass, enums, models
 │   │   ├── graph.py            # LangGraph StateGraph wiring
@@ -66,6 +71,8 @@ agent/
 ├── tests/
 │   ├── conftest.py             # Shared fixtures
 │   ├── unit/                   # Fast, isolated unit tests
+│   ├── integration/            # E2E tests with mocked LLM/FHIR
+│   ├── live/                   # Live tests against Docker OpenEMR
 │   ├── eval/                   # LLM evaluation tests
 │   └── golden/                 # Golden file regression tests
 │       └── cases/              # YAML test case files
@@ -336,4 +343,4 @@ Build priority (M0 bootstrap):
 - [x] Phase 7: API backend, verification, PHI module
 - [x] Phase 8: Unit tests and eval framework
 - [x] Phase 9: End-to-end integration (M1)
-- [ ] Phase 10: Live FHIR connection (M2)
+- [x] Phase 10: Live FHIR connection (M2)
