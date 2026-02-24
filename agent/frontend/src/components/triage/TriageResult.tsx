@@ -7,6 +7,7 @@ import { ClassificationTag } from "./ClassificationTag";
 import { CitationList } from "./CitationList";
 import { SafetyAlert } from "./SafetyAlert";
 import { FindingsList } from "./FindingsList";
+import { MetricsPanel } from "@/components/metrics/MetricsPanel";
 
 interface TriageResultProps {
   response: TriageResponse;
@@ -36,6 +37,8 @@ export function TriageResult({ response }: TriageResultProps) {
       <CitationList citations={response.citations} />
 
       {hasFindings && <FindingsList findings={response.verification_findings} />}
+
+      <MetricsPanel response={response} />
     </div>
   );
 }
