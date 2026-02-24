@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+/*
+ * Clinical design tokens.
+ * Blue-primary palette for trust, red for safety alerts,
+ * green for high confidence, amber for medium confidence.
+ */
+@theme {
+  --color-clinical-primary: #1e40af;
+  --color-clinical-primary-light: #3b82f6;
+  --color-clinical-surface: #f8fafc;
+  --color-clinical-border: #e2e8f0;
+
+  --color-safety-alert: #dc2626;
+  --color-safety-alert-bg: #fef2f2;
+  --color-safety-alert-border: #fecaca;
+
+  --color-confidence-high: #16a34a;
+  --color-confidence-high-bg: #f0fdf4;
+  --color-confidence-medium: #d97706;
+  --color-confidence-medium-bg: #fffbeb;
+  --color-confidence-low: #dc2626;
+  --color-confidence-low-bg: #fef2f2;
+
+  --color-ws-connected: #16a34a;
+  --color-ws-disconnected: #9ca3af;
+  --color-ws-error: #dc2626;
+}
