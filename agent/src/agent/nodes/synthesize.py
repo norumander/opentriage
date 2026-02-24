@@ -14,8 +14,9 @@ from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from src.agent.prompts.synthesis import SYNTHESIS_SYSTEM_PROMPT
-from src.agent.state import QueryClassification
+from src.agent.state import QueryClassification, VerificationFinding, VerificationSeverity
 from src.agent.token_counter import get_token_counter
+from src.verification.llm_judge import check_source_attribution
 
 
 def _build_blocked_response(state: dict[str, Any]) -> dict[str, Any]:
@@ -82,7 +83,25 @@ async def synthesize(state: dict[str, Any]) -> dict[str, Any]:
                 output_tokens=usage.get("output_tokens", 0),
             )
 
+    response_text = str(response.content)
+
+    # Post-synthesis source attribution check (soft-flag only)
+    unattributed = check_source_attribution(response_text, citations)
+    attribution_findings: list[VerificationFinding] = []
+    for claim in unattributed:
+        attribution_findings.append(
+            VerificationFinding(
+                severity=VerificationSeverity.SOFT_FLAG,
+                check_name="post_synthesis_attribution",
+                message=claim,
+                source="synthesize",
+            )
+        )
+
+    existing_findings = state.get("verification_findings", [])
+
     return {
-        "response": str(response.content),
+        "response": response_text,
         "citations": citations,
+        "verification_findings": existing_findings + attribution_findings,
     }
