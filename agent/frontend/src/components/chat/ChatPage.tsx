@@ -1,0 +1,52 @@
+"use client";
+
+import { useCallback } from "react";
+import { useChat } from "@/hooks/useChat";
+import { useTriage } from "@/hooks/useTriage";
+import { Disclaimer } from "@/components/shared/Disclaimer";
+import { PatientIdInput } from "@/components/patient/PatientIdInput";
+import { ChatMessageList } from "./ChatMessageList";
+import { ChatInput } from "./ChatInput";
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function ChatPage() {
+  const { state, setPatientId, addUserMessage, addAgentMessage, setAgentResponse, setError } =
+    useChat();
+
+  const { sendQuery } = useTriage({
+    onResponse: setAgentResponse,
+    onError: setError,
+  });
+
+  const handleSend = useCallback(
+    (content: string) => {
+      if (!UUID_PATTERN.test(state.patientId)) return;
+
+      addUserMessage(content);
+      const agentId = `agent-${Date.now()}`;
+      addAgentMessage(agentId);
+      sendQuery(agentId, content, state.patientId);
+    },
+    [state.patientId, addUserMessage, addAgentMessage, sendQuery],
+  );
+
+  const hasValidPatient = UUID_PATTERN.test(state.patientId);
+
+  return (
+    <div className="flex h-screen flex-col bg-slate-50">
+      <Disclaimer />
+      <PatientIdInput value={state.patientId} onChange={setPatientId} disabled={state.isLoading} />
+      <ChatMessageList messages={state.messages} />
+      <ChatInput
+        onSend={handleSend}
+        disabled={state.isLoading || !hasValidPatient}
+        placeholder={
+          hasValidPatient
+            ? "Describe the clinical concern..."
+            : "Enter a valid patient ID above to begin"
+        }
+      />
+    </div>
+  );
+}
