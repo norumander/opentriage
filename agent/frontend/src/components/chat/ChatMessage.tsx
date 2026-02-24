@@ -34,6 +34,11 @@ export function ChatMessage({ message }: ChatMessageProps) {
           </div>
         ) : message.triageResponse ? (
           <TriageResult response={message.triageResponse} />
+        ) : message.role === "agent" && !message.isStreaming && message.content ? (
+          <div className="flex items-start gap-2 text-sm">
+            <span className="text-safety-alert mt-0.5 font-bold">!</span>
+            <span className="text-slate-700">{message.content}</span>
+          </div>
         ) : (
           <div className="text-sm whitespace-pre-wrap">{message.content}</div>
         )}

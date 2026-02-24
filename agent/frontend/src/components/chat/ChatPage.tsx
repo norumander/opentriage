@@ -42,8 +42,8 @@ export function ChatPage() {
       const agentId = `agent-${Date.now()}`;
       addAgentMessage(agentId);
 
-      // Prefer WebSocket streaming; fall back to HTTP POST
-      if (wsState === "connected" || wsState === "disconnected") {
+      // Use WebSocket if already connected; otherwise HTTP POST
+      if (wsState === "connected") {
         sendWs(agentId, content, state.patientId);
       } else {
         sendHttp(agentId, content, state.patientId);
@@ -55,7 +55,7 @@ export function ChatPage() {
   const hasValidPatient = UUID_PATTERN.test(state.patientId);
 
   return (
-    <div className="flex h-screen flex-col bg-slate-50">
+    <div className="mx-auto flex h-screen w-full max-w-4xl flex-col bg-slate-50 shadow-sm">
       <Disclaimer />
       <div className="flex items-center justify-between border-b border-slate-200">
         <PatientIdInput
