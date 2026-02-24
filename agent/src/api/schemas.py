@@ -52,6 +52,23 @@ class WebSocketMessage(BaseModel):
     data: dict[str, Any] = Field(default_factory=dict)
 
 
+class FeedbackRequest(BaseModel):
+    """Request body for POST /api/feedback."""
+
+    message_id: str = Field(description="ID of the chat message being rated")
+    rating: str = Field(description="Thumbs up or down", pattern="^(up|down)$")
+    session_id: str | None = Field(default=None, description="Optional session ID")
+
+
+class FeedbackResponse(BaseModel):
+    """Response body for POST /api/feedback."""
+
+    id: str = Field(description="Unique feedback record ID")
+    message_id: str = Field(description="ID of the rated message")
+    rating: str = Field(description="up or down")
+    timestamp: float = Field(description="Unix timestamp of submission")
+
+
 class ErrorResponse(BaseModel):
     """Standard error response."""
 

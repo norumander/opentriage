@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import logging
 import time
+import uuid
 from typing import Any
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
@@ -18,6 +19,8 @@ from src.agent.graph import build_and_compile
 from src.agent.timing import get_node_timings, reset_node_timings
 from src.agent.token_counter import get_token_counter
 from src.api.schemas import (
+    FeedbackRequest,
+    FeedbackResponse,
     TriageRequest,
     TriageResponse,
     VerificationFindingResponse,
@@ -152,6 +155,38 @@ async def triage_ws(websocket: WebSocket) -> None:
     except Exception:
         logger.exception("WebSocket error")
         await websocket.close(code=1011)
+
+
+_feedback_store: dict[str, dict[str, Any]] = {}
+
+
+@router.post("/api/feedback", response_model=FeedbackResponse)
+async def submit_feedback(request: FeedbackRequest) -> FeedbackResponse:
+    """Record user feedback (thumbs up/down) for a triage response."""
+    feedback_id = str(uuid.uuid4())
+    ts = time.time()
+
+    record: dict[str, Any] = {
+        "id": feedback_id,
+        "message_id": request.message_id,
+        "rating": request.rating,
+        "session_id": request.session_id,
+        "timestamp": ts,
+    }
+    _feedback_store[feedback_id] = record
+    logger.info(
+        "Feedback recorded: %s rating=%s message=%s",
+        feedback_id,
+        request.rating,
+        request.message_id,
+    )
+
+    return FeedbackResponse(
+        id=feedback_id,
+        message_id=request.message_id,
+        rating=request.rating,
+        timestamp=ts,
+    )
 
 
 def _serialize_node_output(output: Any) -> dict[str, Any]:
