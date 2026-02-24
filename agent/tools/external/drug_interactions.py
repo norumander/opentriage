@@ -16,6 +16,8 @@ from pydantic import Field
 
 from tools.base import BaseTool, ToolInput, ToolOutput
 
+_USE_MOCK = os.getenv("USE_MOCK_FHIR", "false").lower() == "true"
+
 logger = logging.getLogger(__name__)
 
 RXNORM_BASE_URL = "https://rxnav.nlm.nih.gov/REST"
@@ -62,6 +64,9 @@ class DrugInteractionTool(BaseTool):
                 source_references=["rxnorm"],
             )
 
+        if _USE_MOCK:
+            return self._mock_execute(medications)
+
         interactions = await self._check_rxnorm_interactions(medications)
         label_warnings = await self._query_openfda_labels(medications)
 
@@ -76,6 +81,42 @@ class DrugInteractionTool(BaseTool):
                 "has_major_interaction": has_major,
             },
             source_references=["rxnorm", "openfda"],
+        )
+
+    @staticmethod
+    def _mock_execute(medications: list[str]) -> ToolOutput:
+        """Return pre-built mock interactions (no network calls)."""
+        from tools.mocks.external_responses import MOCK_RXNORM_INTERACTION_MINOR
+
+        interactions: list[dict[str, Any]] = []
+        for group in MOCK_RXNORM_INTERACTION_MINOR.get("fullInteractionTypeGroup", []):
+            for itype in group.get("fullInteractionType", []):
+                for pair in itype.get("interactionPair", []):
+                    concepts = pair.get("interactionConcept", [])
+                    drug_a = concepts[0]["minConceptItem"]["name"] if concepts else "Unknown"
+                    drug_b = (
+                        concepts[1]["minConceptItem"]["name"] if len(concepts) >= 2 else "Unknown"
+                    )
+                    interactions.append(
+                        {
+                            "drug_a": drug_a,
+                            "drug_b": drug_b,
+                            "severity": "moderate",
+                            "description": pair.get("description", ""),
+                            "source": "rxnorm",
+                            "management": None,
+                        }
+                    )
+
+        return ToolOutput(
+            tool_name="drug_interactions",
+            success=True,
+            data={
+                "interactions": interactions,
+                "label_warnings": [],
+                "has_major_interaction": False,
+            },
+            source_references=["rxnorm-mock", "openfda-mock"],
         )
 
     async def _check_rxnorm_interactions(self, rxcuis: list[str]) -> list[dict[str, Any]]:
