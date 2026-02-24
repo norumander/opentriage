@@ -7,6 +7,7 @@ and lazy initialization of all tools. Tests swap in mock clients via
 
 from __future__ import annotations
 
+import os
 from typing import TYPE_CHECKING, Any
 
 from tools.fhir.client import FhirClient
@@ -27,7 +28,14 @@ def configure_tools(fhir_client: FhirClient | None = None, **kwargs: Any) -> Non
         **kwargs: Reserved for future tool-specific configuration.
     """
     global _configured
-    client = fhir_client or FhirClient()
+    if fhir_client is not None:
+        client = fhir_client
+    elif os.getenv("USE_MOCK_FHIR", "false").lower() == "true":
+        from tools.mocks.fhir_mock_client import MockFhirClient
+
+        client = MockFhirClient()  # type: ignore[assignment]
+    else:
+        client = FhirClient()
 
     # Import here to avoid circular imports at module load
     from tools.external.drug_interactions import DrugInteractionTool
