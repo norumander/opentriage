@@ -9,6 +9,7 @@ Wires the 8-node pipeline with conditional routing:
 
 from __future__ import annotations
 
+import inspect
 from typing import Any
 
 from langgraph.graph import END, StateGraph
@@ -22,6 +23,21 @@ from src.agent.nodes.synthesize import synthesize
 from src.agent.nodes.verify_inline import verify_inline
 from src.agent.nodes.verify_llm import verify_llm
 from src.agent.state import AgentState
+from src.agent.timing import node_timer
+
+
+def _timed(name: str, fn: Any) -> Any:
+    """Wrap a node function with timing instrumentation."""
+
+    async def wrapper(state: dict[str, Any]) -> dict[str, Any]:
+        async with node_timer(name):
+            result = fn(state)
+            if inspect.isawaitable(result):
+                result = await result
+            return result  # type: ignore[no-any-return]
+
+    wrapper.__name__ = fn.__name__
+    return wrapper
 
 
 def _route_after_sanitize(state: dict[str, Any]) -> str:
@@ -58,16 +74,15 @@ def build_graph() -> StateGraph:  # type: ignore[type-arg]
     """Construct and compile the triage agent graph."""
     graph: StateGraph = StateGraph(AgentState)  # type: ignore[type-arg]
 
-    # Add nodes — type: ignore needed because LangGraph stubs don't expose
-    # the generic NodeInputT parameter for dict-based node functions
-    graph.add_node("sanitize", sanitize)  # type: ignore[type-var]
-    graph.add_node("classify", classify)  # type: ignore[type-var]
-    graph.add_node("deidentify", deidentify)  # type: ignore[type-var]
-    graph.add_node("execute_tools", execute_tools)  # type: ignore[type-var]
-    graph.add_node("verify_inline", verify_inline)  # type: ignore[type-var]
-    graph.add_node("verify_llm", verify_llm)  # type: ignore[type-var]
-    graph.add_node("rehydrate", rehydrate)  # type: ignore[type-var]
-    graph.add_node("synthesize", synthesize)  # type: ignore[type-var]
+    # Add nodes wrapped with timing instrumentation
+    graph.add_node("sanitize", _timed("sanitize", sanitize))
+    graph.add_node("classify", _timed("classify", classify))
+    graph.add_node("deidentify", _timed("deidentify", deidentify))
+    graph.add_node("execute_tools", _timed("execute_tools", execute_tools))
+    graph.add_node("verify_inline", _timed("verify_inline", verify_inline))
+    graph.add_node("verify_llm", _timed("verify_llm", verify_llm))
+    graph.add_node("rehydrate", _timed("rehydrate", rehydrate))
+    graph.add_node("synthesize", _timed("synthesize", synthesize))
 
     # Set entry point
     graph.set_entry_point("sanitize")

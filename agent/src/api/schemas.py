@@ -34,6 +34,10 @@ class TriageResponse(BaseModel):
     verification_findings: list[VerificationFindingResponse] = Field(
         default_factory=list, description="Safety verification results"
     )
+    latency_ms: float = Field(default=0.0, description="Total request latency in milliseconds")
+    node_timings: dict[str, float] = Field(
+        default_factory=dict, description="Per-node execution time in milliseconds"
+    )
 
 
 class WebSocketMessage(BaseModel):

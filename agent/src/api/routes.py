@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from typing import Any
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from src.agent.graph import build_and_compile
+from src.agent.timing import get_node_timings, reset_node_timings
 from src.api.schemas import (
     TriageRequest,
     TriageResponse,
@@ -65,8 +67,12 @@ def _state_to_response(state: dict[str, Any]) -> TriageResponse:
 async def triage(request: TriageRequest) -> TriageResponse:
     """Process a triage query synchronously.
 
-    Runs the full 8-node agent graph and returns the final response.
+    Runs the full 8-node agent graph and returns the final response
+    with timing instrumentation.
     """
+    reset_node_timings()
+    start = time.perf_counter()
+
     initial_state: dict[str, Any] = {
         "query": request.query,
         "patient_id": request.patient_id,
@@ -75,7 +81,14 @@ async def triage(request: TriageRequest) -> TriageResponse:
     graph = build_and_compile()
     final_state = await graph.ainvoke(initial_state)
 
-    return _state_to_response(final_state)
+    latency_ms = (time.perf_counter() - start) * 1000
+    node_timings = get_node_timings()
+
+    response = _state_to_response(final_state)
+    response.latency_ms = latency_ms
+    response.node_timings = node_timings
+
+    return response
 
 
 @router.websocket("/ws/triage")
