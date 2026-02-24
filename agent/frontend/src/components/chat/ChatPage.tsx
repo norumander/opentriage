@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { useChat } from "@/hooks/useChat";
 import { useTriage } from "@/hooks/useTriage";
 import { useWebSocket } from "@/hooks/useWebSocket";
+import { postFeedback } from "@/lib/api";
 import { Disclaimer } from "@/components/shared/Disclaimer";
 import { ConnectionStatus } from "@/components/shared/ConnectionStatus";
 import { PatientIdInput } from "@/components/patient/PatientIdInput";
@@ -21,6 +22,7 @@ export function ChatPage() {
     setAgentResponse,
     setNodeStatus,
     setError,
+    setFeedback,
   } = useChat();
 
   const { sendQuery: sendHttp } = useTriage({
@@ -52,6 +54,16 @@ export function ChatPage() {
     [state.patientId, addUserMessage, addAgentMessage, sendWs, sendHttp, wsState],
   );
 
+  const handleFeedback = useCallback(
+    (messageId: string, rating: "up" | "down") => {
+      setFeedback(messageId, rating);
+      postFeedback({ message_id: messageId, rating }).catch(() => {
+        /* best-effort — silent failure */
+      });
+    },
+    [setFeedback],
+  );
+
   const hasValidPatient = UUID_PATTERN.test(state.patientId);
 
   return (
@@ -65,7 +77,7 @@ export function ChatPage() {
         />
         <ConnectionStatus state={wsState} />
       </div>
-      <ChatMessageList messages={state.messages} />
+      <ChatMessageList messages={state.messages} onFeedback={handleFeedback} />
       <ChatInput
         onSend={handleSend}
         disabled={state.isLoading || !hasValidPatient}

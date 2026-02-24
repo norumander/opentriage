@@ -6,9 +6,10 @@ import { ChatMessage } from "./ChatMessage";
 
 interface ChatMessageListProps {
   messages: ChatMessageType[];
+  onFeedback?: (messageId: string, rating: "up" | "down") => void;
 }
 
-export function ChatMessageList({ messages }: ChatMessageListProps) {
+export function ChatMessageList({ messages, onFeedback }: ChatMessageListProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -30,7 +31,7 @@ export function ChatMessageList({ messages }: ChatMessageListProps) {
     <div className="flex-1 overflow-y-auto p-4" role="list" aria-label="Chat messages">
       <div className="mx-auto flex max-w-3xl flex-col gap-4">
         {messages.map((message) => (
-          <ChatMessage key={message.id} message={message} />
+          <ChatMessage key={message.id} message={message} onFeedback={onFeedback} />
         ))}
         <div ref={bottomRef} />
       </div>

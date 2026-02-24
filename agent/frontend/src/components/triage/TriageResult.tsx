@@ -10,13 +10,17 @@ import { CitationList } from "./CitationList";
 import { SafetyAlert } from "./SafetyAlert";
 import { FindingsList } from "./FindingsList";
 import { MetricsPanel } from "@/components/metrics/MetricsPanel";
+import { FeedbackButtons } from "./FeedbackButtons";
 
 interface TriageResultProps {
   response: TriageResponse;
+  messageId?: string;
+  currentFeedback?: "up" | "down";
+  onFeedback?: (messageId: string, rating: "up" | "down") => void;
 }
 
 /** Rich triage response rendering with confidence, citations, and safety. */
-export function TriageResult({ response }: TriageResultProps) {
+export function TriageResult({ response, messageId, currentFeedback, onFeedback }: TriageResultProps) {
   const hasFindings = response.verification_findings.length > 0;
 
   return (
@@ -41,6 +45,14 @@ export function TriageResult({ response }: TriageResultProps) {
       {hasFindings && <FindingsList findings={response.verification_findings} />}
 
       <MetricsPanel response={response} />
+
+      {messageId && onFeedback && (
+        <FeedbackButtons
+          messageId={messageId}
+          currentFeedback={currentFeedback}
+          onFeedback={onFeedback}
+        />
+      )}
     </div>
   );
 }

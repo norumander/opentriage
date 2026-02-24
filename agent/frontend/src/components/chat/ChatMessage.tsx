@@ -6,9 +6,10 @@ import { StreamingIndicator } from "./StreamingIndicator";
 
 interface ChatMessageProps {
   message: ChatMessageType;
+  onFeedback?: (messageId: string, rating: "up" | "down") => void;
 }
 
-export function ChatMessage({ message }: ChatMessageProps) {
+export function ChatMessage({ message, onFeedback }: ChatMessageProps) {
   const isUser = message.role === "user";
 
   return (
@@ -33,7 +34,12 @@ export function ChatMessage({ message }: ChatMessageProps) {
             {message.nodeStatuses && <StreamingIndicator nodeStatuses={message.nodeStatuses} />}
           </div>
         ) : message.triageResponse ? (
-          <TriageResult response={message.triageResponse} />
+          <TriageResult
+            response={message.triageResponse}
+            messageId={message.id}
+            currentFeedback={message.feedback}
+            onFeedback={onFeedback}
+          />
         ) : message.role === "agent" && !message.isStreaming && message.content ? (
           <div className="flex items-start gap-2 text-sm">
             <span className="text-safety-alert mt-0.5 font-bold">!</span>
