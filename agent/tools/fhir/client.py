@@ -22,7 +22,8 @@ logger = logging.getLogger(__name__)
 SMART_SCOPES = (
     "openid "
     "system/Patient.read system/Condition.read system/AllergyIntolerance.read "
-    "system/MedicationRequest.read system/Observation.read"
+    "system/MedicationRequest.read system/Observation.read "
+    "system/Encounter.read system/Practitioner.read system/Appointment.read"
 )
 
 

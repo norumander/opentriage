@@ -91,6 +91,7 @@ markers = [
     "golden: golden file regression tests",
     "integration: end-to-end integration tests with mocked LLM/FHIR",
     "live: tests requiring live OpenEMR Docker instance",
+    "consistency: determinism / consistency tests",
     "slow: tests that take >10s to run",
 ]
 filterwarnings = [

@@ -15,6 +15,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from src.agent.prompts.verification import VERIFICATION_SYSTEM_PROMPT
 from src.agent.state import VerificationFinding, VerificationSeverity
 from src.agent.token_counter import get_token_counter
+from src.verification.llm_judge import check_source_attribution
 
 
 def _parse_verification_response(response_text: str) -> tuple[float, list[VerificationFinding]]:
@@ -87,6 +88,19 @@ async def verify_llm(state: dict[str, Any]) -> dict[str, Any]:
                 input_tokens=usage.get("input_tokens", 0),
                 output_tokens=usage.get("output_tokens", 0),
             )
+
+    # Run source attribution check on available citations
+    citations = state.get("citations", [])
+    unattributed = check_source_attribution(deidentified_query, citations)
+    for claim in unattributed:
+        new_findings.append(
+            VerificationFinding(
+                severity=VerificationSeverity.SOFT_FLAG,
+                check_name="source_attribution",
+                message=claim,
+                source="llm_judge",
+            )
+        )
 
     return {
         "verification_findings": existing_findings + new_findings,

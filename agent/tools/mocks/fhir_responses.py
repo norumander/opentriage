@@ -200,6 +200,237 @@ MOCK_MEDICATIONS_BUNDLE: dict[str, Any] = {
     ],
 }
 
+MOCK_ENCOUNTERS_BUNDLE: dict[str, Any] = {
+    "resourceType": "Bundle",
+    "type": "searchset",
+    "total": 2,
+    "entry": [
+        {
+            "resource": {
+                "resourceType": "Encounter",
+                "id": "enc-001",
+                "status": "finished",
+                "type": [
+                    {
+                        "coding": [
+                            {
+                                "system": "http://snomed.info/sct",
+                                "code": "185349003",
+                                "display": "Office visit",
+                            }
+                        ]
+                    }
+                ],
+                "subject": {"reference": "Patient/946da617-1234-5678-9abc-def012345678"},
+                "participant": [
+                    {
+                        "individual": {
+                            "reference": "Practitioner/pract-001",
+                            "display": "Dr. Smith",
+                        }
+                    }
+                ],
+                "period": {"start": "2025-01-15T09:00:00Z", "end": "2025-01-15T09:30:00Z"},
+                "reasonCode": [
+                    {
+                        "coding": [
+                            {
+                                "system": "http://snomed.info/sct",
+                                "code": "185086009",
+                                "display": "Follow-up visit",
+                            }
+                        ]
+                    }
+                ],
+            }
+        },
+        {
+            "resource": {
+                "resourceType": "Encounter",
+                "id": "enc-002",
+                "status": "finished",
+                "type": [
+                    {
+                        "coding": [
+                            {
+                                "system": "http://snomed.info/sct",
+                                "code": "4525004",
+                                "display": "Emergency department visit",
+                            }
+                        ]
+                    }
+                ],
+                "subject": {"reference": "Patient/946da617-1234-5678-9abc-def012345678"},
+                "participant": [
+                    {
+                        "individual": {
+                            "reference": "Practitioner/pract-002",
+                            "display": "Dr. Jones",
+                        }
+                    }
+                ],
+                "period": {"start": "2024-11-03T22:15:00Z", "end": "2024-11-04T02:45:00Z"},
+                "reasonCode": [
+                    {
+                        "coding": [
+                            {
+                                "system": "http://snomed.info/sct",
+                                "code": "29857009",
+                                "display": "Chest pain",
+                            }
+                        ]
+                    }
+                ],
+            }
+        },
+    ],
+}
+
+MOCK_PRACTITIONERS_BUNDLE: dict[str, Any] = {
+    "resourceType": "Bundle",
+    "type": "searchset",
+    "total": 2,
+    "entry": [
+        {
+            "resource": {
+                "resourceType": "Practitioner",
+                "id": "pract-001",
+                "active": True,
+                "name": [
+                    {
+                        "family": "Smith",
+                        "given": ["Robert"],
+                        "prefix": ["Dr."],
+                    }
+                ],
+                "identifier": [
+                    {
+                        "system": "http://hl7.org/fhir/sid/us-npi",
+                        "value": "1234567890",
+                    }
+                ],
+                "qualification": [
+                    {
+                        "code": {
+                            "coding": [
+                                {
+                                    "system": "http://snomed.info/sct",
+                                    "code": "419192003",
+                                    "display": "Internal Medicine",
+                                }
+                            ]
+                        }
+                    }
+                ],
+            }
+        },
+        {
+            "resource": {
+                "resourceType": "Practitioner",
+                "id": "pract-002",
+                "active": True,
+                "name": [
+                    {
+                        "family": "Jones",
+                        "given": ["Sarah"],
+                        "prefix": ["Dr."],
+                    }
+                ],
+                "identifier": [
+                    {
+                        "system": "http://hl7.org/fhir/sid/us-npi",
+                        "value": "0987654321",
+                    }
+                ],
+                "qualification": [
+                    {
+                        "code": {
+                            "coding": [
+                                {
+                                    "system": "http://snomed.info/sct",
+                                    "code": "394579002",
+                                    "display": "Cardiology",
+                                }
+                            ]
+                        }
+                    }
+                ],
+            }
+        },
+    ],
+}
+
+MOCK_APPOINTMENTS_BUNDLE: dict[str, Any] = {
+    "resourceType": "Bundle",
+    "type": "searchset",
+    "total": 2,
+    "entry": [
+        {
+            "resource": {
+                "resourceType": "Appointment",
+                "id": "appt-001",
+                "status": "booked",
+                "appointmentType": {
+                    "coding": [
+                        {
+                            "system": "http://terminology.hl7.org/CodeSystem/v2-0276",
+                            "code": "FOLLOWUP",
+                            "display": "Follow-up visit",
+                        }
+                    ]
+                },
+                "start": "2025-03-10T14:00:00Z",
+                "end": "2025-03-10T14:30:00Z",
+                "participant": [
+                    {
+                        "actor": {
+                            "reference": "Patient/946da617-1234-5678-9abc-def012345678",
+                            "display": "Jane TestPatient",
+                        },
+                        "status": "accepted",
+                    },
+                    {
+                        "actor": {
+                            "reference": "Practitioner/pract-001",
+                            "display": "Dr. Smith",
+                        },
+                        "status": "accepted",
+                    },
+                ],
+                "comment": "Follow-up for diabetes management. Bring glucose log.",
+            }
+        },
+        {
+            "resource": {
+                "resourceType": "Appointment",
+                "id": "appt-002",
+                "status": "pending",
+                "appointmentType": {
+                    "coding": [
+                        {
+                            "system": "http://terminology.hl7.org/CodeSystem/v2-0276",
+                            "code": "ROUTINE",
+                            "display": "Lab work",
+                        }
+                    ]
+                },
+                "start": "2025-03-15T08:00:00Z",
+                "end": "2025-03-15T08:15:00Z",
+                "participant": [
+                    {
+                        "actor": {
+                            "reference": "Patient/946da617-1234-5678-9abc-def012345678",
+                            "display": "Jane TestPatient",
+                        },
+                        "status": "needs-action",
+                    },
+                ],
+                "comment": "Fasting blood draw — HbA1c and lipid panel.",
+            }
+        },
+    ],
+}
+
 MOCK_VITALS_BUNDLE: dict[str, Any] = {
     "resourceType": "Bundle",
     "type": "searchset",

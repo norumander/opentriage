@@ -54,9 +54,10 @@ class TestExecuteToolsNode:
             "patient_summary",
             "vitals",
             "medications",
+            "encounters",
             "triage_urgency",
         }
-        assert len(result["tool_results"]) == 4
+        assert len(result["tool_results"]) == 5
         # FHIR tools should succeed with mock client
         fhir_results = [
             r
@@ -81,16 +82,21 @@ class TestExecuteToolsNode:
         assert len(result["tool_results"]) == 3
 
     @pytest.mark.asyncio
-    async def test_general_dispatches_one_tool(self) -> None:
-        """GENERAL classification triggers only patient_summary."""
+    async def test_general_dispatches_four_tools(self) -> None:
+        """GENERAL classification triggers patient_summary, encounters, providers, appointments."""
         from src.agent.nodes.execute_tools import execute_tools
 
         state = _make_state(classification=QueryClassification.GENERAL)
         result = await execute_tools(state)
 
-        assert result["tools_called"] == ["patient_summary"]
-        assert len(result["tool_results"]) == 1
-        assert result["tool_results"][0]["success"] is True
+        assert set(result["tools_called"]) == {
+            "patient_summary",
+            "encounters",
+            "providers",
+            "appointments",
+        }
+        assert len(result["tool_results"]) == 4
+        assert all(r["success"] for r in result["tool_results"])
 
     @pytest.mark.asyncio
     async def test_tool_results_contain_required_fields(self) -> None:

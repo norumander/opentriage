@@ -50,6 +50,20 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added (PreSearch Course-Correct — 2026-02-24)
+- Source attribution check wired into verify_llm node (soft-flag on unattributed claims)
+- Post-synthesis attribution check in synthesize node
+- Encounters FHIR tool (`tools/fhir/encounters.py`) — recent visit history
+- Providers FHIR tool (`tools/fhir/providers.py`) — active practitioner search
+- Appointments FHIR tool (`tools/fhir/appointments.py`) — upcoming appointments
+- 3 new tools registered in tool registry with FHIR scopes
+- TOOL_DISPATCH updated: SYMPTOM gets encounters, GENERAL gets all 3 new tools
+- Consistency (determinism) test suite — 3 cases × 3 runs each
+- `consistency` pytest marker
+- Dual cost modeling in cost-analysis.md (minimal vs accuracy-optimized)
+- Production cost projections at 4 user scales
+- eval-results.md populated with actual metrics from 52 golden cases
+
 ### Added
 - Initial project scaffold and configuration
 - Development documentation and CLAUDE.md
