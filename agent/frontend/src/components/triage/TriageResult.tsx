@@ -1,0 +1,41 @@
+"use client";
+
+import ReactMarkdown from "react-markdown";
+import type { TriageResponse } from "@/lib/types";
+import { ConfidenceBadge } from "./ConfidenceBadge";
+import { ClassificationTag } from "./ClassificationTag";
+import { CitationList } from "./CitationList";
+import { SafetyAlert } from "./SafetyAlert";
+import { FindingsList } from "./FindingsList";
+
+interface TriageResultProps {
+  response: TriageResponse;
+}
+
+/** Rich triage response rendering with confidence, citations, and safety. */
+export function TriageResult({ response }: TriageResultProps) {
+  const hasFindings = response.verification_findings.length > 0;
+
+  return (
+    <div className="space-y-3">
+      {response.blocked && <SafetyAlert message={response.response} />}
+
+      {!response.blocked && (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <ClassificationTag classification={response.classification} />
+            <ConfidenceBadge confidence={response.confidence} />
+          </div>
+
+          <div className="prose prose-sm max-w-none text-slate-800">
+            <ReactMarkdown>{response.response}</ReactMarkdown>
+          </div>
+        </>
+      )}
+
+      <CitationList citations={response.citations} />
+
+      {hasFindings && <FindingsList findings={response.verification_findings} />}
+    </div>
+  );
+}
