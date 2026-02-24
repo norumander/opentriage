@@ -85,6 +85,7 @@ Track actual costs here as development progresses.
 | 2026-02-23 | M4 docs | docs/m4-frontend-docs | ~10 | ~5,000 | ~500,000 | ~2,000 | ~$1.00 | CHANGELOG, CLAUDE.md, AI log updates |
 | | **M4 total** | | **~70** | **~35,000** | **~3,500,000** | **~17,000** | **~$7.00** | **6 branches, Opus 4.6** |
 | 2026-02-24 | Eval expansion | test/expand-golden-cases-50 | ~15 | ~5,000 | ~100,000 | ~8,000 | ~$2.00 | 30 new golden cases (22→52) |
+| 2026-02-24 | Course-correct | feat/presearch-course-correct | ~30 | ~15,000 | ~2,000,000 | ~12,000 | ~$4.00 | 8 commits, 5 tasks, 22 files |
 
 ### Pricing Reference (Claude Opus 4.6)
 
