@@ -32,7 +32,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### M3 — Evaluation & Hardening
 - [x] LLM-as-judge eval pipeline running
-- [x] Golden file regression suite (20+ cases)
+- [x] Golden file regression suite (52 cases)
 - [x] Latency P95 < 5s for triage queries
 - [x] Cost per query < $0.05
 - [x] Security audit (prompt injection, PHI leakage)
@@ -77,7 +77,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Four-layer verify_inline (API results + label warnings + hardcoded pairs + allergies)
 - Live integration test suite (`tests/live/`) — 7 tests against Docker OpenEMR
 - `live` pytest marker for tests requiring Docker instance
-- Golden regression suite expanded to 22 cases (21 new YAML files)
+- Golden regression suite expanded to 52 cases (30 additional YAML files)
 - Classification-aware mocks in golden regression tests
 - Per-node timing instrumentation via contextvars (`src/agent/timing.py`)
 - `_timed` wrapper on all 8 graph nodes for latency tracking
