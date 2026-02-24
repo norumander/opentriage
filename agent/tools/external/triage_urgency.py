@@ -6,6 +6,7 @@ Uses Claude to classify urgency based on symptoms and patient context.
 from __future__ import annotations
 
 import json
+import os
 from typing import Any
 
 from langchain_anthropic import ChatAnthropic
@@ -14,6 +15,8 @@ from pydantic import Field
 
 from src.agent.token_counter import get_token_counter
 from tools.base import BaseTool, ToolInput, ToolOutput
+
+URGENCY_MODEL = os.getenv("TRIAGE_URGENCY_MODEL", "claude-sonnet-4-20250514")
 
 URGENCY_SYSTEM_PROMPT = """You are a clinical urgency classifier. Given symptoms and patient \
 context, classify the urgency level.
@@ -52,7 +55,7 @@ class TriageUrgencyTool(BaseTool):
     async def _execute(self, tool_input: ToolInput) -> ToolOutput:
         urgency_input = TriageUrgencyInput(**tool_input.model_dump())
 
-        model = ChatAnthropic(model="claude-sonnet-4-20250514", max_tokens=300)  # type: ignore[call-arg]
+        model = ChatAnthropic(model=URGENCY_MODEL, max_tokens=300)  # type: ignore[call-arg]
         messages = [
             SystemMessage(content=URGENCY_SYSTEM_PROMPT),
             HumanMessage(

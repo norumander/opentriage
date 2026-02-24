@@ -26,6 +26,8 @@ export class TriageWebSocket {
   private reconnectAttempts = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private _state: WsState = "disconnected";
+  private pendingQueue: Array<{ query: string; patient_id: string }> = [];
+  private flushTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(url: string, handlers: WsEventHandlers) {
     this.url = url;
@@ -86,22 +88,35 @@ export class TriageWebSocket {
   }
 
   send(data: { query: string; patient_id: string }): void {
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
-      this.connect();
-      // Queue the send for when connected
-      const waitForOpen = () => {
-        if (this.ws?.readyState === WebSocket.OPEN) {
-          this.ws.send(JSON.stringify(data));
-        } else if (this._state === "connecting") {
-          setTimeout(waitForOpen, 50);
-        } else {
-          this.handlers.onError("Unable to send — connection failed");
-        }
-      };
-      setTimeout(waitForOpen, 50);
+    if (this.ws?.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify(data));
       return;
     }
-    this.ws.send(JSON.stringify(data));
+
+    // Queue the message and connect if needed
+    this.pendingQueue.push(data);
+    this.connect();
+    this.scheduleFlush();
+  }
+
+  private scheduleFlush(): void {
+    if (this.flushTimer) return; // already scheduled
+    const tryFlush = () => {
+      if (this.ws?.readyState === WebSocket.OPEN) {
+        this.flushTimer = null;
+        for (const msg of this.pendingQueue) {
+          this.ws.send(JSON.stringify(msg));
+        }
+        this.pendingQueue = [];
+      } else if (this._state === "connecting") {
+        this.flushTimer = setTimeout(tryFlush, 50);
+      } else {
+        this.flushTimer = null;
+        this.handlers.onError("Unable to send — connection failed");
+        this.pendingQueue = [];
+      }
+    };
+    this.flushTimer = setTimeout(tryFlush, 50);
   }
 
   disconnect(): void {
@@ -109,6 +124,11 @@ export class TriageWebSocket {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
+    if (this.flushTimer) {
+      clearTimeout(this.flushTimer);
+      this.flushTimer = null;
+    }
+    this.pendingQueue = [];
     this.reconnectAttempts = MAX_RECONNECT_ATTEMPTS;
     if (this.ws) {
       this.ws.close(1000);

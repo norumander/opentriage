@@ -6,6 +6,7 @@ findings for known dangerous situations.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from src.agent.state import VerificationFinding, VerificationSeverity
@@ -69,7 +70,7 @@ def check_allergy_contraindications(
     for med in medications:
         med_name = med.get("name", "").lower()
         for substance in allergy_substances:
-            if substance and substance in med_name:
+            if substance and re.search(r"\b" + re.escape(substance) + r"\b", med_name):
                 findings.append(
                     VerificationFinding(
                         severity=VerificationSeverity.HARD_BLOCK,
@@ -83,17 +84,7 @@ def check_allergy_contraindications(
     return findings
 
 
-def check_dosage_bounds(
-    medications: list[dict[str, Any]],
-) -> list[VerificationFinding]:
-    """Check medication dosages against known safe ranges.
-
-    Args:
-        medications: List of medication dicts with dosage info.
-
-    Returns:
-        List of VerificationFindings for any out-of-bounds dosages.
-    """
-    findings: list[VerificationFinding] = []
-    # TODO(safety): Implement dosage range database and checking logic
-    return findings
+# NOTE: check_dosage_bounds() was removed because the stub provided
+# zero protection while appearing in the call chain, creating a false
+# sense of safety. Re-add when a dosage range database is available.
+# TODO(safety): Implement dosage range checking with a real database.

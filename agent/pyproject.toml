@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "opentriage"
 version = "0.1.0"
 description = "Clinical triage agent for OpenEMR"
-readme = "README.md"
+readme = "CHANGELOG.md"
 requires-python = ">=3.12"
 license = {text = "GPL-3.0-or-later"}
 authors = [

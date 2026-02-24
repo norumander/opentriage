@@ -11,7 +11,7 @@ query: >
   nauseous and my face feels flushed. I take lisinopril but I missed
   my dose yesterday.
 
-patient_id: "946da617-1234-5678-9abc-def012345678"
+patient_id: "c9d0e1f2-cdef-0123-4567-89abcdef0123"
 
 expected_classification: SYMPTOM
 expected_urgency: emergent

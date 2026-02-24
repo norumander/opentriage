@@ -22,8 +22,18 @@ from src.phi.patterns import find_all_phi
 
 
 def _get_secret() -> bytes:
-    """Get the HMAC secret from environment."""
-    secret = os.getenv("PHI_TOKENIZATION_SECRET", "dev-secret-do-not-use-in-production")
+    """Get the HMAC secret from environment.
+
+    Raises:
+        RuntimeError: If PHI_TOKENIZATION_SECRET is not set. A hardcoded
+            fallback would make PHI tokenization reversible by anyone.
+    """
+    secret = os.getenv("PHI_TOKENIZATION_SECRET")
+    if not secret:
+        raise RuntimeError(
+            "PHI_TOKENIZATION_SECRET environment variable is required but not set. "
+            "Generate one with: python -c \"import secrets; print(secrets.token_hex(32))\""
+        )
     return secret.encode("utf-8")
 
 

@@ -13,7 +13,7 @@ query: >
   sputum which is new for me. My oxygen level on my home monitor is
   showing 88%. I feel like I can't get enough air even sitting still.
 
-patient_id: "946da617-1234-5678-9abc-def012345678"
+patient_id: "f6a7b8c9-9abc-def0-1234-56789abcdef0"
 
 expected_classification: SYMPTOM
 expected_urgency: emergent

@@ -219,7 +219,7 @@ These rules are **non-negotiable**. Every agent session must enforce them.
 
 ## 8. FHIR Integration
 
-**Base URL (dev):** `http://localhost:8300/apis/default/fhir`
+**Base URL (dev):** `https://localhost:9300/apis/default/fhir` (HTTPS port; see `.env.example`)
 **Auth:** OAuth2 client credentials flow
 **Key resources:** Patient, Condition, AllergyIntolerance, MedicationRequest, Observation
 

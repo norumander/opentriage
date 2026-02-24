@@ -11,7 +11,7 @@ query: >
   sensitive to light. My left eye is fine so far. No recent injury
   or contact lens use.
 
-patient_id: "946da617-1234-5678-9abc-def012345678"
+patient_id: "e1f2a3b4-ef01-2345-6789-abcdef012345"
 
 expected_classification: SYMPTOM
 expected_urgency: semi-urgent

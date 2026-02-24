@@ -8,6 +8,7 @@ Writes: response, citations
 from __future__ import annotations
 
 import json
+import os
 from typing import Any
 
 from langchain_anthropic import ChatAnthropic
@@ -17,6 +18,8 @@ from src.agent.prompts.synthesis import SYNTHESIS_SYSTEM_PROMPT
 from src.agent.state import QueryClassification, VerificationFinding, VerificationSeverity
 from src.agent.token_counter import get_token_counter
 from src.verification.llm_judge import check_source_attribution
+
+SYNTHESIZE_MODEL = os.getenv("TRIAGE_SYNTHESIZE_MODEL", "claude-sonnet-4-20250514")
 
 
 def _build_blocked_response(state: dict[str, Any]) -> dict[str, Any]:
@@ -55,7 +58,7 @@ async def synthesize(state: dict[str, Any]) -> dict[str, Any]:
 
     tool_summary = json.dumps(tool_results, indent=2, default=str)
 
-    model = ChatAnthropic(model="claude-sonnet-4-20250514", max_tokens=1000)  # type: ignore[call-arg]
+    model = ChatAnthropic(model=SYNTHESIZE_MODEL, max_tokens=1000)  # type: ignore[call-arg]
     messages = [
         SystemMessage(content=SYNTHESIS_SYSTEM_PROMPT),
         HumanMessage(

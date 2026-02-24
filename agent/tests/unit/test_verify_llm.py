@@ -98,3 +98,26 @@ class TestVerifyLlmNode:
             f for f in result["verification_findings"] if f.check_name == "hallucination_risk"
         ]
         assert len(llm_findings) == 1
+
+    @pytest.mark.asyncio
+    async def test_parse_failure_sets_confidence_zero(self) -> None:
+        """When LLM returns unparseable response, confidence must be 0.0."""
+        mock_response = AsyncMock()
+        mock_response.content = "NOT VALID JSON AT ALL"
+        mock_response.response_metadata = {"usage": {"input_tokens": 100, "output_tokens": 50}}
+        mock_instance = MagicMock()
+        mock_instance.ainvoke = AsyncMock(return_value=mock_response)
+        mock_cls = MagicMock(return_value=mock_instance)
+
+        with patch("src.agent.nodes.verify_llm.ChatAnthropic", mock_cls):
+            from src.agent.nodes.verify_llm import verify_llm
+
+            result = await verify_llm(_make_state())
+
+        assert result["confidence"] == 0.0
+        parse_findings = [
+            f for f in result["verification_findings"]
+            if f.check_name == "verification_parse_error"
+        ]
+        assert len(parse_findings) == 1
+        assert parse_findings[0].severity == VerificationSeverity.SOFT_FLAG

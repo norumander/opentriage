@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 
+import pytest
+
 from src.phi.patterns import find_all_phi
 from src.phi.tokenizer import rehydrate_phi, tokenize_phi
 
@@ -34,7 +36,7 @@ class TestFindAllPhi:
 
     def test_detects_mrn(self) -> None:
         matches = find_all_phi("MRN: 12345678")
-        assert "12345678" in matches
+        assert "MRN: 12345678" in matches
 
     def test_no_false_positives_on_clinical_text(self) -> None:
         """Clinical terms should not trigger PHI detection."""
@@ -45,6 +47,28 @@ class TestFindAllPhi:
         matches = find_all_phi("DOB: 1985-03-15, born 1985-03-15")
         date_matches = [m for m in matches if m == "1985-03-15"]
         assert len(date_matches) == 1
+
+
+class TestPhiTokenizationSecret:
+    """Test PHI_TOKENIZATION_SECRET enforcement."""
+
+    def test_missing_secret_raises_error(self) -> None:
+        """Must raise RuntimeError if PHI_TOKENIZATION_SECRET is unset."""
+        old_val = os.environ.pop("PHI_TOKENIZATION_SECRET", None)
+        try:
+            with pytest.raises(RuntimeError, match="PHI_TOKENIZATION_SECRET"):
+                tokenize_phi("Patient John Smith")
+        finally:
+            if old_val is not None:
+                os.environ["PHI_TOKENIZATION_SECRET"] = old_val
+
+    def test_empty_secret_raises_error(self) -> None:
+        os.environ["PHI_TOKENIZATION_SECRET"] = ""
+        try:
+            with pytest.raises(RuntimeError, match="PHI_TOKENIZATION_SECRET"):
+                tokenize_phi("Patient John Smith")
+        finally:
+            os.environ["PHI_TOKENIZATION_SECRET"] = "test-secret-for-unit-tests"
 
 
 class TestTokenizePhi:

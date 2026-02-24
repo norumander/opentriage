@@ -22,7 +22,7 @@ export function FeedbackButtons({ messageId, currentFeedback, onFeedback }: Feed
             : "text-slate-400 hover:text-slate-600"
         }`}
       >
-        👍
+        <span aria-hidden="true">👍</span>
       </button>
       <button
         type="button"
@@ -35,7 +35,7 @@ export function FeedbackButtons({ messageId, currentFeedback, onFeedback }: Feed
             : "text-slate-400 hover:text-slate-600"
         }`}
       >
-        👎
+        <span aria-hidden="true">👎</span>
       </button>
     </div>
   );

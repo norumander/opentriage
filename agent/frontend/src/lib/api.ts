@@ -26,7 +26,7 @@ export class ApiError extends Error {
   }
 }
 
-async function handleResponse<T>(response: Response): Promise<T> {
+async function handleResponse<T>(response: Response, validate?: (data: unknown) => data is T): Promise<T> {
   if (!response.ok) {
     let body: ErrorResponse;
     try {
@@ -36,7 +36,23 @@ async function handleResponse<T>(response: Response): Promise<T> {
     }
     throw new ApiError(response.status, body);
   }
-  return response.json() as Promise<T>;
+  const data: unknown = await response.json();
+  if (validate && !validate(data)) {
+    throw new ApiError(response.status, { error: "Invalid response structure from server" });
+  }
+  return data as T;
+}
+
+/** Runtime check that a TriageResponse has the required fields. */
+function isTriageResponse(data: unknown): data is TriageResponse {
+  if (typeof data !== "object" || data === null) return false;
+  const obj = data as Record<string, unknown>;
+  return (
+    typeof obj.response === "string" &&
+    Array.isArray(obj.citations) &&
+    typeof obj.confidence === "number" &&
+    typeof obj.blocked === "boolean"
+  );
 }
 
 /** POST /api/triage — run a synchronous triage query. */
@@ -46,7 +62,7 @@ export async function postTriage(request: TriageRequest): Promise<TriageResponse
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(request),
   });
-  return handleResponse<TriageResponse>(response);
+  return handleResponse<TriageResponse>(response, isTriageResponse);
 }
 
 /** POST /api/feedback — submit thumbs up/down feedback. */

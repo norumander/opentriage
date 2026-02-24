@@ -12,7 +12,7 @@ query: >
   discharge. My temperature is 102.4 and I feel shaky and confused. My
   blood sugar has been running over 300 despite my usual insulin doses.
 
-patient_id: "946da617-1234-5678-9abc-def012345678"
+patient_id: "e5f6a7b8-89ab-cdef-0123-456789abcdef"
 
 expected_classification: SYMPTOM
 expected_urgency: emergent

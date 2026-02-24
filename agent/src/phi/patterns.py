@@ -21,7 +21,8 @@ DATE_PATTERN = re.compile(
 SSN_PATTERN = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
 
 # MRN: typically 6-10 digit numbers, often preceded by "MRN" or "#"
-MRN_PATTERN = re.compile(r"(?:MRN|mrn|Medical Record)[:\s#]*(\d{6,10})\b")
+# Captures the full match including prefix to avoid leaving identifying context.
+MRN_PATTERN = re.compile(r"((?:MRN|mrn|Medical Record)[:\s#]*\d{6,10})\b")
 
 # US phone: (XXX) XXX-XXXX or XXX-XXX-XXXX or XXX.XXX.XXXX
 PHONE_PATTERN = re.compile(

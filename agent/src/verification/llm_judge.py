@@ -8,12 +8,15 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from typing import Any
 
 from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import HumanMessage, SystemMessage
 
 logger = logging.getLogger(__name__)
+
+JUDGE_MODEL = os.getenv("TRIAGE_JUDGE_MODEL", "claude-sonnet-4-20250514")
 
 
 async def detect_hallucination(
@@ -24,7 +27,7 @@ async def detect_hallucination(
 
     Returns list of flagged claims with explanations.
     """
-    model = ChatAnthropic(model="claude-sonnet-4-20250514", max_tokens=300)  # type: ignore[call-arg]
+    model = ChatAnthropic(model=JUDGE_MODEL, max_tokens=300)  # type: ignore[call-arg]
     messages = [
         SystemMessage(
             content=(
@@ -57,7 +60,7 @@ async def score_confidence(
 
     Considers data completeness, source availability, and query clarity.
     """
-    model = ChatAnthropic(model="claude-sonnet-4-20250514", max_tokens=100)  # type: ignore[call-arg]
+    model = ChatAnthropic(model=JUDGE_MODEL, max_tokens=100)  # type: ignore[call-arg]
     messages = [
         SystemMessage(
             content=(

@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import type { ChatMessage as ChatMessageType } from "@/lib/types";
 import { TriageResult } from "@/components/triage/TriageResult";
 import { StreamingIndicator } from "./StreamingIndicator";
@@ -9,7 +10,7 @@ interface ChatMessageProps {
   onFeedback?: (messageId: string, rating: "up" | "down") => void;
 }
 
-export function ChatMessage({ message, onFeedback }: ChatMessageProps) {
+export const ChatMessage = memo(function ChatMessage({ message, onFeedback }: ChatMessageProps) {
   const isUser = message.role === "user";
 
   return (
@@ -60,4 +61,4 @@ export function ChatMessage({ message, onFeedback }: ChatMessageProps) {
       </div>
     </div>
   );
-}
+});

@@ -113,6 +113,13 @@ class TestAllergyContraindications:
         findings = check_allergy_contraindications(medications, allergies)
         assert len(findings) == 1
 
+    def test_word_boundary_prevents_partial_match(self) -> None:
+        """'penicillin' allergy should NOT match 'penicillinase'."""
+        medications = [{"name": "Penicillinase-resistant antibiotic", "rxnorm_code": "789"}]
+        allergies = [{"substance": "Penicillin", "severity": "high"}]
+        findings = check_allergy_contraindications(medications, allergies)
+        assert len(findings) == 0
+
 
 def _make_tool_results(
     medications: list[dict[str, Any]] | None = None,

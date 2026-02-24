@@ -139,7 +139,14 @@ class FhirClient:
         self._store_token(response.json())
 
     def _store_token(self, token_data: dict[str, Any]) -> None:
-        """Store access token and compute expiry."""
+        """Store access token and compute expiry.
+
+        Raises:
+            FhirAuthError: If the token response is missing ``access_token``.
+        """
+        if "access_token" not in token_data:
+            error_desc = token_data.get("error_description", token_data.get("error", "unknown"))
+            raise FhirAuthError(f"OAuth2 token response missing access_token: {error_desc}")
         self._access_token = token_data["access_token"]
         expires_in = token_data.get("expires_in", 3600)
         self._token_expires_at = time.time() + expires_in - 60  # refresh 60s early

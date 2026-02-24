@@ -49,32 +49,17 @@ class TestRateLimiting:
     async def test_rpm_limit_triggers_429(self) -> None:
         """Exceeding RPM limit returns 429."""
         app = FastAPI()
-        app.add_middleware(RateLimitMiddleware)
 
         @app.get("/test")
         async def test_endpoint() -> dict[str, str]:
             return {"status": "ok"}
 
-        transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as client:
-            # Default RPM is 60, so we use a smaller effective test
-            # by making many requests. Instead, let's directly test
-            # the middleware by overriding the instance.
-            pass
-
-        # Use a very low limit for a cleaner test
-        app2 = FastAPI()
-
-        @app2.get("/test")
-        async def test_endpoint2() -> dict[str, str]:
-            return {"status": "ok"}
-
-        rate_mw = RateLimitMiddleware(app2)
+        rate_mw = RateLimitMiddleware(app)
         rate_mw.rpm_limit = 3
         rate_mw.burst_limit = 100  # high burst to avoid burst limit
 
-        transport2 = ASGITransport(app=rate_mw)
-        async with AsyncClient(transport=transport2, base_url="http://test") as client:
+        transport = ASGITransport(app=rate_mw)
+        async with AsyncClient(transport=transport, base_url="http://test") as client:
             for _ in range(3):
                 resp = await client.get("/test")
                 assert resp.status_code == 200

@@ -12,7 +12,7 @@ query: >
   drainage soaking through the dressing. The pain has been getting worse
   instead of better even though I'm taking my prescribed pain medication.
 
-patient_id: "946da617-1234-5678-9abc-def012345678"
+patient_id: "b8c9d0e1-bcde-f012-3456-789abcdef012"
 
 expected_classification: SYMPTOM
 expected_urgency: urgent

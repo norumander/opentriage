@@ -6,10 +6,16 @@ that avoid any real API calls or database connections.
 
 from __future__ import annotations
 
+import os
 from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
+
+# Ensure PHI tokenization secret is always set for tests.
+# Without this, the new RuntimeError guard in _get_secret() would
+# cause any test touching tokenize_phi to fail.
+os.environ.setdefault("PHI_TOKENIZATION_SECRET", "test-secret-for-unit-tests")
 
 from src.agent.state import AgentState, QueryClassification
 from tools.fhir.client import FhirClient

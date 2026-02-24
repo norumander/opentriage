@@ -10,7 +10,7 @@ query: >
   morning. It's bright red and I've soaked through one pad in the last
   two hours. I'm also having some mild cramping on my lower right side.
 
-patient_id: "946da617-1234-5678-9abc-def012345678"
+patient_id: "d4e5f6a7-789a-bcde-f012-3456789abcde"
 
 expected_classification: SYMPTOM
 expected_urgency: emergent

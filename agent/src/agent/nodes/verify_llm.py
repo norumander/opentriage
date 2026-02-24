@@ -7,6 +7,7 @@ Writes: verification_findings (appended), confidence
 from __future__ import annotations
 
 import json
+import os
 from typing import Any
 
 from langchain_anthropic import ChatAnthropic
@@ -17,15 +18,17 @@ from src.agent.state import VerificationFinding, VerificationSeverity
 from src.agent.token_counter import get_token_counter
 from src.verification.llm_judge import check_source_attribution
 
+VERIFY_MODEL = os.getenv("TRIAGE_VERIFY_MODEL", "claude-sonnet-4-20250514")
+
 
 def _parse_verification_response(response_text: str) -> tuple[float, list[VerificationFinding]]:
     """Parse the LLM judge response into confidence score and findings."""
     findings: list[VerificationFinding] = []
-    confidence = 0.5  # default if parsing fails
+    confidence = 0.0  # safe default — parse failure → refuse to triage
 
     try:
         result = json.loads(response_text)
-        confidence = float(result.get("confidence", 0.5))
+        confidence = float(result.get("confidence", 0.0))
 
         for flag in result.get("flags", []):
             findings.append(
@@ -38,11 +41,12 @@ def _parse_verification_response(response_text: str) -> tuple[float, list[Verifi
                 )
             )
     except (json.JSONDecodeError, ValueError, TypeError):
+        confidence = 0.0
         findings.append(
             VerificationFinding(
-                severity=VerificationSeverity.INFO,
+                severity=VerificationSeverity.SOFT_FLAG,
                 check_name="verification_parse_error",
-                message="Could not parse verification response",
+                message="Could not parse verification response — refusing to triage",
                 source="llm_judge",
             )
         )
@@ -62,7 +66,7 @@ async def verify_llm(state: dict[str, Any]) -> dict[str, Any]:
 
     tool_summary = json.dumps(tool_results, indent=2, default=str)
 
-    model = ChatAnthropic(model="claude-sonnet-4-20250514", max_tokens=500)  # type: ignore[call-arg]
+    model = ChatAnthropic(model=VERIFY_MODEL, max_tokens=500)  # type: ignore[call-arg]
     messages = [
         SystemMessage(content=VERIFICATION_SYSTEM_PROMPT),
         HumanMessage(

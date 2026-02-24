@@ -50,6 +50,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.0] — 2026-02-24
+
 ### Added (Feedback & Open Source — 2026-02-24)
 - POST /api/feedback endpoint with in-memory storage for thumbs up/down
 - FeedbackRequest/FeedbackResponse Pydantic schemas

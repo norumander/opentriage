@@ -46,10 +46,12 @@ class PatientSummaryTool(BaseTool):
         conditions = []
         for entry in conditions_bundle.get("entry", []):
             resource = entry.get("resource", {})
-            status = resource.get("clinicalStatus", {}).get("coding", [{}])[0].get("code", "")
+            status_coding = resource.get("clinicalStatus", {}).get("coding", [])
+            status = status_coding[0].get("code", "") if status_coding else ""
             if not patient_input.include_inactive and status not in ("active", ""):
                 continue
-            code = resource.get("code", {}).get("coding", [{}])[0]
+            code_coding = resource.get("code", {}).get("coding", [])
+            code = code_coding[0] if code_coding else {}
             conditions.append(
                 {
                     "code": code.get("code", ""),
@@ -69,16 +71,17 @@ class PatientSummaryTool(BaseTool):
             if reactions:
                 manifestations = reactions[0].get("manifestation", [])
                 if manifestations:
-                    reaction_display = manifestations[0].get("coding", [{}])[0].get("display", "")
+                    manif_coding = manifestations[0].get("coding", [])
+                    reaction_display = manif_coding[0].get("display", "") if manif_coding else ""
 
+            substance_coding = resource.get("code", {}).get("coding", [])
+            status_coding = resource.get("clinicalStatus", {}).get("coding", [])
             allergies.append(
                 {
-                    "substance": resource.get("code", {}).get("coding", [{}])[0].get("display", ""),
+                    "substance": substance_coding[0].get("display", "") if substance_coding else "",
                     "reaction": reaction_display or None,
                     "severity": resource.get("criticality", "unable-to-assess"),
-                    "status": resource.get("clinicalStatus", {})
-                    .get("coding", [{}])[0]
-                    .get("code", "active"),
+                    "status": status_coding[0].get("code", "active") if status_coding else "active",
                     "fhir_id": resource.get("id", ""),
                 }
             )

@@ -1,7 +1,12 @@
 "use client";
 
 import { ChatPage } from "@/components/chat/ChatPage";
+import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 
 export default function Home() {
-  return <ChatPage />;
+  return (
+    <ErrorBoundary>
+      <ChatPage />
+    </ErrorBoundary>
+  );
 }

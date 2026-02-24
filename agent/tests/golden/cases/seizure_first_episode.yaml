@@ -10,7 +10,7 @@ query: >
   for about two minutes and now he's very confused and sleepy. He's never
   had a seizure before. He didn't hit his head but he bit his tongue.
 
-patient_id: "946da617-1234-5678-9abc-def012345678"
+patient_id: "a7b8c9d0-abcd-ef01-2345-6789abcdef01"
 
 expected_classification: SYMPTOM
 expected_urgency: emergent
