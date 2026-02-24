@@ -12,6 +12,7 @@ from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import Field
 
+from src.agent.token_counter import get_token_counter
 from tools.base import BaseTool, ToolInput, ToolOutput
 
 URGENCY_SYSTEM_PROMPT = """You are a clinical urgency classifier. Given symptoms and patient \
@@ -63,6 +64,18 @@ class TriageUrgencyTool(BaseTool):
         ]
 
         response = await model.ainvoke(messages)
+
+        # Record token usage for cost tracking
+        metadata = getattr(response, "response_metadata", None)
+        if isinstance(metadata, dict):
+            usage = metadata.get("usage", {})
+            if isinstance(usage, dict) and usage:
+                counter = get_token_counter()
+                counter.record(
+                    "triage_urgency",
+                    input_tokens=usage.get("input_tokens", 0),
+                    output_tokens=usage.get("output_tokens", 0),
+                )
 
         try:
             result: dict[str, Any] = json.loads(str(response.content))

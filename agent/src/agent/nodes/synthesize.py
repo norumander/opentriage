@@ -15,6 +15,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from src.agent.prompts.synthesis import SYNTHESIS_SYSTEM_PROMPT
 from src.agent.state import QueryClassification
+from src.agent.token_counter import get_token_counter
 
 
 def _build_blocked_response(state: dict[str, Any]) -> dict[str, Any]:
@@ -68,6 +69,18 @@ async def synthesize(state: dict[str, Any]) -> dict[str, Any]:
     ]
 
     response = await model.ainvoke(messages)
+
+    # Record token usage for cost tracking
+    metadata = getattr(response, "response_metadata", None)
+    if isinstance(metadata, dict):
+        usage = metadata.get("usage", {})
+        if isinstance(usage, dict) and usage:
+            counter = get_token_counter()
+            counter.record(
+                "synthesize",
+                input_tokens=usage.get("input_tokens", 0),
+                output_tokens=usage.get("output_tokens", 0),
+            )
 
     return {
         "response": str(response.content),

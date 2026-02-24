@@ -15,6 +15,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from src.agent.graph import build_and_compile
 from src.agent.timing import get_node_timings, reset_node_timings
+from src.agent.token_counter import get_token_counter
 from src.api.schemas import (
     TriageRequest,
     TriageResponse,
@@ -68,9 +69,11 @@ async def triage(request: TriageRequest) -> TriageResponse:
     """Process a triage query synchronously.
 
     Runs the full 8-node agent graph and returns the final response
-    with timing instrumentation.
+    with timing and cost instrumentation.
     """
     reset_node_timings()
+    counter = get_token_counter()
+    counter.reset()
     start = time.perf_counter()
 
     initial_state: dict[str, Any] = {
@@ -83,10 +86,16 @@ async def triage(request: TriageRequest) -> TriageResponse:
 
     latency_ms = (time.perf_counter() - start) * 1000
     node_timings = get_node_timings()
+    totals = counter.get_totals()
 
     response = _state_to_response(final_state)
     response.latency_ms = latency_ms
     response.node_timings = node_timings
+    response.token_usage = {
+        "input_tokens": int(totals["input_tokens"]),
+        "output_tokens": int(totals["output_tokens"]),
+    }
+    response.cost_usd = float(totals["cost_usd"])
 
     return response
 

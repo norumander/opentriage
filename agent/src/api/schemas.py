@@ -38,6 +38,10 @@ class TriageResponse(BaseModel):
     node_timings: dict[str, float] = Field(
         default_factory=dict, description="Per-node execution time in milliseconds"
     )
+    token_usage: dict[str, int] = Field(
+        default_factory=dict, description="Token counts: input_tokens, output_tokens"
+    )
+    cost_usd: float = Field(default=0.0, description="Estimated cost in USD for this query")
 
 
 class WebSocketMessage(BaseModel):

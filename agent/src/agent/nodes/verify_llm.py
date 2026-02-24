@@ -14,6 +14,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from src.agent.prompts.verification import VERIFICATION_SYSTEM_PROMPT
 from src.agent.state import VerificationFinding, VerificationSeverity
+from src.agent.token_counter import get_token_counter
 
 
 def _parse_verification_response(response_text: str) -> tuple[float, list[VerificationFinding]]:
@@ -74,6 +75,18 @@ async def verify_llm(state: dict[str, Any]) -> dict[str, Any]:
 
     response = await model.ainvoke(messages)
     confidence, new_findings = _parse_verification_response(str(response.content))
+
+    # Record token usage for cost tracking
+    metadata = getattr(response, "response_metadata", None)
+    if isinstance(metadata, dict):
+        usage = metadata.get("usage", {})
+        if isinstance(usage, dict) and usage:
+            counter = get_token_counter()
+            counter.record(
+                "verify_llm",
+                input_tokens=usage.get("input_tokens", 0),
+                output_tokens=usage.get("output_tokens", 0),
+            )
 
     return {
         "verification_findings": existing_findings + new_findings,
