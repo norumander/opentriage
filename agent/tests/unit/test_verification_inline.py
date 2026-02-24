@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from typing import Any
+
+from src.agent.nodes.verify_inline import verify_inline
 from src.agent.state import VerificationSeverity
 from src.verification.inline import (
     check_allergy_contraindications,
@@ -109,3 +112,151 @@ class TestAllergyContraindications:
         allergies = [{"substance": "penicillin", "severity": "high"}]
         findings = check_allergy_contraindications(medications, allergies)
         assert len(findings) == 1
+
+
+def _make_tool_results(
+    medications: list[dict[str, Any]] | None = None,
+    allergies: list[dict[str, Any]] | None = None,
+    drug_interactions: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Build realistic tool_results for the verify_inline node."""
+    results: list[dict[str, Any]] = []
+    results.append(
+        {
+            "tool_name": "patient_summary",
+            "success": True,
+            "data": {
+                "demographics": {"name": "Test Patient", "dob": "1978-06-15"},
+                "conditions": [],
+                "allergies": allergies or [],
+            },
+            "source_references": ["Patient/test-uuid"],
+        }
+    )
+    if medications is not None:
+        results.append(
+            {
+                "tool_name": "medications",
+                "success": True,
+                "data": {"medications": medications},
+                "source_references": [],
+            }
+        )
+    if drug_interactions is not None:
+        results.append(
+            {
+                "tool_name": "drug_interactions",
+                "success": True,
+                "data": drug_interactions,
+                "source_references": ["rxnorm"],
+            }
+        )
+    return results
+
+
+class TestVerifyInlineNode:
+    """Node-level tests with realistic tool_results."""
+
+    def test_no_issues_passes(self) -> None:
+        """Clean tool results produce no findings."""
+        state: dict[str, Any] = {
+            "tool_results": _make_tool_results(
+                medications=[
+                    {"name": "Metformin", "rxnorm_code": "860975"},
+                    {"name": "Lisinopril", "rxnorm_code": "314076"},
+                ],
+            ),
+        }
+        result = verify_inline(state)
+        assert result["has_hard_block"] is False
+        assert len(result["verification_findings"]) == 0
+
+    def test_api_drug_interaction_hard_block(self) -> None:
+        """Major interaction from API tool triggers hard block."""
+        state: dict[str, Any] = {
+            "tool_results": _make_tool_results(
+                medications=[],
+                drug_interactions={
+                    "has_major_interaction": True,
+                    "interactions": [
+                        {
+                            "drug_a": "Warfarin",
+                            "drug_b": "Aspirin",
+                            "severity": "major",
+                            "description": "Increased bleeding risk",
+                        }
+                    ],
+                },
+            ),
+        }
+        result = verify_inline(state)
+        assert result["has_hard_block"] is True
+        assert result["blocked"] is True
+        assert "Warfarin" in result["block_reason"]
+
+    def test_hardcoded_safety_net_catches_known_pair(self) -> None:
+        """Hardcoded RxNorm pairs trigger even without API interaction data."""
+        state: dict[str, Any] = {
+            "tool_results": _make_tool_results(
+                medications=[
+                    {"name": "Warfarin", "rxnorm_code": "11289"},
+                    {"name": "Aspirin", "rxnorm_code": "1191"},
+                ],
+            ),
+        }
+        result = verify_inline(state)
+        assert result["has_hard_block"] is True
+        assert any(
+            f.check_name == "known_major_interaction" for f in result["verification_findings"]
+        )
+
+    def test_allergy_contraindication_detected(self) -> None:
+        """Allergy cross-reference triggers hard block."""
+        state: dict[str, Any] = {
+            "tool_results": _make_tool_results(
+                medications=[
+                    {"name": "Amoxicillin (penicillin-type)", "rxnorm_code": "123"},
+                ],
+                allergies=[{"substance": "Penicillin", "severity": "high"}],
+            ),
+        }
+        result = verify_inline(state)
+        assert result["has_hard_block"] is True
+        assert any(
+            f.check_name == "allergy_contraindication" for f in result["verification_findings"]
+        )
+
+    def test_all_three_layers_combined(self) -> None:
+        """Multiple findings from all three check layers."""
+        state: dict[str, Any] = {
+            "tool_results": _make_tool_results(
+                medications=[
+                    {"name": "Warfarin", "rxnorm_code": "11289"},
+                    {"name": "Aspirin penicillin combo", "rxnorm_code": "1191"},
+                ],
+                allergies=[{"substance": "penicillin", "severity": "high"}],
+                drug_interactions={
+                    "has_major_interaction": True,
+                    "interactions": [
+                        {
+                            "drug_a": "Warfarin",
+                            "drug_b": "Aspirin",
+                            "severity": "major",
+                            "description": "Bleeding risk",
+                        }
+                    ],
+                },
+            ),
+        }
+        result = verify_inline(state)
+        assert result["has_hard_block"] is True
+        check_names = {f.check_name for f in result["verification_findings"]}
+        assert "drug_interaction_major" in check_names
+        assert "known_major_interaction" in check_names
+        assert "allergy_contraindication" in check_names
+
+    def test_empty_tool_results(self) -> None:
+        """No tool results produces no findings."""
+        result = verify_inline({"tool_results": []})
+        assert result["has_hard_block"] is False
+        assert len(result["verification_findings"]) == 0
