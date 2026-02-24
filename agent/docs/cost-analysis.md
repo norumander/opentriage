@@ -103,6 +103,72 @@ Track actual costs here as development progresses.
 - Output tokens were minimal (37K total) — concise model responses
 - Effective rate: ~$1.90/M tokens (heavily cache-read weighted)
 
+## Dual Cost Modeling — Production Projections
+
+Two deployment configurations for different cost/quality tradeoffs.
+
+### Minimal Config (~$0.002/query)
+
+Optimized for high-volume screening where cost is the primary constraint.
+
+| Node            | Model  | Input tokens | Output tokens | Est. cost    |
+|-----------------|--------|-------------|---------------|--------------|
+| classify        | Haiku  | ~800        | ~100          | $0.001       |
+| execute_tools   | —      | —           | —             | $0.000 (API) |
+| verify_inline   | —      | —           | —             | $0.000 (det) |
+| synthesize      | Haiku  | ~1,500      | ~300          | $0.001       |
+| **Total**       |        | **~2,300**  | **~400**      | **~$0.002**  |
+
+- Skips verify_llm entirely (no LLM-as-judge soft flags)
+- Suitable for low-risk queries, FAQ-style general questions
+- Hard-block inline verification still active (safety preserved)
+
+### Accuracy-Optimized Config (~$0.051/query)
+
+Full pipeline with LLM verification and hallucination detection.
+
+| Node                  | Model  | Input tokens | Output tokens | Est. cost    |
+|-----------------------|--------|-------------|---------------|--------------|
+| classify              | Haiku  | ~800        | ~100          | $0.001       |
+| execute_tools         | —      | —           | —             | $0.000 (API) |
+| verify_inline         | —      | —           | —             | $0.000 (det) |
+| verify_llm            | Sonnet | ~2,000      | ~300          | $0.008       |
+| detect_hallucination  | Sonnet | ~3,000      | ~200          | $0.010       |
+| synthesize            | Sonnet | ~3,000      | ~500          | $0.012       |
+| source_attribution    | —      | —           | —             | $0.000 (det) |
+| **Total**             |        | **~8,800**  | **~1,100**    | **~$0.031**  |
+| **+ 65% overhead**    |        |             |               | **~$0.051**  |
+
+- Full LLM-as-judge verification with hallucination detection
+- Source attribution check (deterministic, no added cost)
+- 65% overhead accounts for retries, token estimation variance, API overhead
+
+### Production Projection Table
+
+| Daily users | Monthly queries | Minimal $/mo | Optimized $/mo |
+|-------------|-----------------|-------------|----------------|
+| 3 (dev)     | 100             | $0.20       | $5.10          |
+| 33          | 1,000           | $2.00       | $51.00         |
+| 333         | 10,000          | $20.00      | $510.00        |
+| 3,333       | 100,000         | $200.00     | $5,100.00      |
+
+**Assumptions:**
+- ~33 queries per user per month (roughly 1-2 per workday)
+- Haiku pricing: $0.25/M input, $1.25/M output (Claude Haiku 4.5)
+- Sonnet pricing: $3/M input, $15/M output (Claude Sonnet 4)
+- No caching discount applied (conservative estimate)
+- Infrastructure costs not included (see Monthly Cost Projections above)
+
+### Recommended Configuration by Use Case
+
+| Use case                    | Config     | Rationale                          |
+|-----------------------------|------------|-------------------------------------|
+| Development / testing       | Minimal    | Cost efficiency during iteration    |
+| Low-risk general queries    | Minimal    | FAQ-style questions need less guard |
+| Symptom triage              | Optimized  | Clinical safety requires full check |
+| Medication interactions     | Optimized  | Drug safety is high-stakes          |
+| High-volume screening       | Minimal    | Cost-effective first pass, escalate |
+
 ## Budget Alerts
 
 - **Warning threshold:** > $0.05 per query average
