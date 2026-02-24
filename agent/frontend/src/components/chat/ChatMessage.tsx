@@ -1,6 +1,8 @@
 "use client";
 
 import type { ChatMessage as ChatMessageType } from "@/lib/types";
+import { TriageResult } from "@/components/triage/TriageResult";
+import { StreamingIndicator } from "./StreamingIndicator";
 
 interface ChatMessageProps {
   message: ChatMessageType;
@@ -23,10 +25,15 @@ export function ChatMessage({ message }: ChatMessageProps) {
         }`}
       >
         {message.isStreaming && !message.content ? (
-          <div className="flex items-center gap-2 text-sm text-slate-500">
-            <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-slate-400" />
-            Processing...
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 text-sm text-slate-500">
+              <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-slate-400" />
+              Processing...
+            </div>
+            {message.nodeStatuses && <StreamingIndicator nodeStatuses={message.nodeStatuses} />}
           </div>
+        ) : message.triageResponse ? (
+          <TriageResult response={message.triageResponse} />
         ) : (
           <div className="text-sm whitespace-pre-wrap">{message.content}</div>
         )}
