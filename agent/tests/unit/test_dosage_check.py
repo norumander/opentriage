@@ -191,6 +191,31 @@ class TestCheckDosageBounds:
         details = findings[0].details
         assert details["prescribed_daily_mg"] == 100.0
         assert details["max_daily_mg"] == 80.0
+        assert "assumption" in details
+
+    def test_hard_block_message_includes_assumption(self) -> None:
+        """Clinicians should see how the daily dose was derived and the data source caveat."""
+        meds = [{"name": "acetaminophen", "dosage": "1000 mg", "frequency": "every 4 hours"}]
+        findings = check_dosage_bounds(meds)
+        msg = findings[0].message
+        assert "curated reference table" in msg
+        assert "Verify against current prescribing information" in msg
+        assert "1000 mg" in msg  # shows the per-dose input
+        assert "every 4 hours" in msg  # shows the frequency input
+        assert "6000 mg/day" in msg  # shows the computed total
+
+    def test_soft_flag_message_includes_assumption(self) -> None:
+        meds = [{"name": "ibuprofen", "dosage": "900 mg", "frequency": "three times daily"}]
+        findings = check_dosage_bounds(meds)
+        msg = findings[0].message
+        assert "curated reference table" in msg
+        assert "Verify against current prescribing information" in msg
+
+    def test_assumption_shows_assumed_frequency_when_missing(self) -> None:
+        """When frequency is empty, assumption should say 'once daily (assumed)'."""
+        meds = [{"name": "atorvastatin", "dosage": "100 mg", "frequency": ""}]
+        findings = check_dosage_bounds(meds)
+        assert "once daily (assumed)" in findings[0].details["assumption"]
 
     def test_levothyroxine_mcg_range(self) -> None:
         """Levothyroxine max is 0.3 mg (300 mcg). Test small-number handling."""

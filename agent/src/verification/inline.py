@@ -164,6 +164,21 @@ def check_dosage_bounds(
 
         max_mg = entry["max_daily_mg"]
         ddd_mg = entry["ddd_mg"]
+        drug_notes = entry.get("notes", "")
+
+        # Build assumption context so clinicians know how this was derived
+        dosage_str = med.get("dosage", "")
+        frequency_str = med.get("frequency", "")
+        freq_desc = frequency_str if frequency_str else "once daily (assumed)"
+        assumption = (
+            f"Daily dose estimated as {dosage_str} x "
+            f"{freq_desc} = {daily_mg:.0f} mg/day. "
+            f"Max daily dose ({max_mg:.0f} mg) is based on a curated "
+            f"reference table of FDA-labeled adult maximums, not a live "
+            f"drug database. Verify against current prescribing information."
+        )
+        if drug_notes:
+            assumption += f" Note: {drug_notes}"
 
         if daily_mg > max_mg:
             findings.append(
@@ -172,14 +187,16 @@ def check_dosage_bounds(
                     check_name="dosage_exceeds_max",
                     message=(
                         f"{med_name}: prescribed {daily_mg:.0f} mg/day "
-                        f"exceeds maximum {max_mg:.0f} mg/day"
+                        f"exceeds maximum {max_mg:.0f} mg/day. "
+                        f"⚠ {assumption}"
                     ),
                     details={
                         "medication": med_name,
                         "prescribed_daily_mg": daily_mg,
                         "max_daily_mg": max_mg,
                         "ddd_mg": ddd_mg,
-                        "notes": entry.get("notes", ""),
+                        "notes": drug_notes,
+                        "assumption": assumption,
                     },
                     source="inline",
                 )
@@ -191,14 +208,16 @@ def check_dosage_bounds(
                     check_name="dosage_above_ddd",
                     message=(
                         f"{med_name}: prescribed {daily_mg:.0f} mg/day "
-                        f"is above 2x the typical daily dose ({ddd_mg:.0f} mg)"
+                        f"is above 2x the typical daily dose ({ddd_mg:.0f} mg). "
+                        f"⚠ {assumption}"
                     ),
                     details={
                         "medication": med_name,
                         "prescribed_daily_mg": daily_mg,
                         "max_daily_mg": max_mg,
                         "ddd_mg": ddd_mg,
-                        "notes": entry.get("notes", ""),
+                        "notes": drug_notes,
+                        "assumption": assumption,
                     },
                     source="inline",
                 )
