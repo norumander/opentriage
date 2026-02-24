@@ -10,16 +10,17 @@ Estimated tokens per node (Claude Sonnet 4):
 |-----------------|-------------|---------------|--------------|
 | classify        | ~800        | ~100          | $0.003       |
 | execute_tools   | —           | —             | $0.000 (API) |
+| triage_urgency  | ~1,500      | ~200          | $0.006       |
 | verify_llm      | ~2,000      | ~300          | $0.008       |
 | synthesize      | ~3,000      | ~500          | $0.012       |
-| **Total LLM**   | **~5,800**  | **~900**      | **~$0.023**  |
+| **Total LLM**   | **~7,300**  | **~1,100**    | **~$0.029**  |
 
 Non-LLM costs per query:
 - FHIR API calls (3-5 requests): negligible (self-hosted)
 - OpenFDA API: free tier (1,000/day without key, 120K/day with key)
 - RxNorm API: free, no key required
 
-**Total estimated cost per query: ~$0.02-0.03**
+**Total estimated cost per query: ~$0.03**
 
 ## Monthly Cost Projections
 

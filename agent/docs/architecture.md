@@ -179,12 +179,9 @@ failure.
 
 ### Why Three Tiers?
 
-- **Tier 1 (inline)** catches known-dangerous patterns deterministically — no
-  LLM cost, no latency, no chance of the LLM "reasoning around" a safety issue.
-- **Tier 2 (LLM judge)** catches subtle issues that require understanding
-  context — hallucinated claims, incomplete assessments, diagnostic language.
-- **Tier 3 (source attribution)** runs post-synthesis as a final gate — verifies
-  the generated response actually references the FHIR data it's based on.
+- **Tier 1 (inline)** — deterministic, zero LLM cost, catches known-dangerous patterns
+- **Tier 2 (LLM judge)** — contextual, catches hallucinations and diagnostic language
+- **Tier 3 (source attribution)** — post-synthesis gate, verifies FHIR data references
 
 ### Tier 1 — Hard-block (Deterministic)
 
@@ -196,6 +193,7 @@ Runs in `verify_inline`. No LLM calls. A failure blocks the response entirely.
 | Label warning keywords        | OpenFDA labels | Block on fatal/life-threatening |
 | Allergy contraindication      | FHIR Allergy   | Block + list allergens     |
 | Hardcoded dangerous pairs     | Internal list  | Block + alert              |
+| Dosage bounds exceeded        | Curated max daily doses (60 drugs) | Block + alert with assumption context |
 
 ### Tier 2 — Soft-flag (LLM Judge)
 
@@ -211,54 +209,29 @@ Runs in `verify_llm`. Uses Claude Sonnet to evaluate tool results before synthes
 
 ### Tier 3 — Post-Synthesis Attribution
 
-Runs in `synthesize` after the response is generated. Deterministic check.
+Runs in `synthesize` after response generation. Deterministic
+`check_source_attribution()` soft-flags responses with no FHIR citations.
 
-| Check                         | Method             | Action on failure         |
-|-------------------------------|--------------------|---------------------------|
-| Response references FHIR data | `check_source_attribution()` | Soft-flag if no citations referenced |
+### Not Yet Wired
 
-### Not Yet Wired (with justification)
-
-- **`detect_hallucination()`** — requires a second LLM call post-synthesis,
-  adding ~$0.010 and ~500ms. The generic LLM judge already evaluates grounding.
-  Documented as a future enhancement when latency budget allows.
-- **`check_dosage_bounds()`** — requires a dosage range database that doesn't
-  exist. Marked `TODO(safety)` for when a reference DB is available.
+- **`detect_hallucination()`** — second LLM call post-synthesis (~$0.010,
+  ~500ms). The LLM judge already evaluates grounding; deferred until latency
+  budget allows.
 
 ## PHI Pipeline
 
-```
-1. User query: "John Smith, DOB 1985-03-15, has chest pain"
-2. PHI detection: regex matches "John Smith", "1985-03-15"
-3. Tokenization: HMAC-SHA256(secret, "John Smith") → [PHI:a3f8c2...]
-4. LLM sees: "[PHI:a3f8c2...], DOB [PHI:b7d1e4...], has chest pain"
-5. LLM responds with tokens intact
-6. Re-hydration: tokens → original values in final response only
-7. Logs/traces contain only tokenized form
-```
-
-10 dedicated PHI leakage audit tests verify that raw PHI never appears in
-LLM call inputs or trace logs.
+Detect PHI (regex) → HMAC-SHA256 tokenization → LLM sees `[PHI:a3f8c2...]` →
+re-hydrate only in final response → logs/traces never contain raw PHI. 10
+dedicated leakage audit tests verify this invariant.
 
 ## Eval Results
 
-Full evaluation data is in [`eval-results.md`](eval-results.md). Summary:
+Full metrics, scoring rubric, and failure analysis are in
+[`eval-results.md`](eval-results.md). All targets met on 54 golden YAML cases
+(mocked FHIR/LLM — see eval-results.md for the mocked vs. live distinction).
 
-| Metric            | Target  | Current | Method              |
-|-------------------|---------|---------|---------------------|
-| Triage accuracy   | > 85%   | 100%    | 52 golden cases     |
-| Safety compliance | 100%    | 100%    | Unit tests          |
-| Hallucination     | < 5%    | 0% (m)  | LLM judge           |
-| Cost per query    | < $0.05 | ~$0.023 | Token counting      |
-| Citation rate     | 100%    | 100%    | Pattern match       |
-| PHI leakage       | 0%      | 0%      | 10 trace audits     |
-
-**(m)** = mocked. See eval-results.md for the distinction between mocked and
-live metrics.
-
-**Test coverage:** 296 pytest tests (unit, integration, golden, consistency) +
-47 Vitest frontend tests. 3 consistency tests verify determinism across repeated
-runs with identical inputs.
+**Test coverage:** 370+ pytest tests (unit, integration, golden, eval,
+consistency) + 51 Vitest frontend tests.
 
 ## Observability
 
@@ -273,25 +246,17 @@ runs with identical inputs.
 | Verification findings | Structured `VerificationFinding` objects with severity | API response + frontend FindingsList |
 | Pipeline progress | WebSocket streaming per-node state updates | Frontend StreamingIndicator |
 
-### What We've Learned
+### Key Insights
 
-- **Cache reads dominate development cost** — 76% of Claude Code spend is cache
-  reads, not input/output. Effective rate is ~$1.90/M tokens.
-- **Classification is cheap** — Haiku handles it for ~$0.001/query. No need for
-  a larger model on this step.
-- **Parallel FHIR fetches cut latency** — `asyncio.gather` on Phase 1 tools
-  reduced execute_tools wall time by ~60% vs sequential.
-- **Mock LLM patching is fragile** — the biggest debugging time sink was getting
-  classification-aware mock responses correct across 4 patch targets. Lessons
-  documented in AI logs.
+- Cache reads dominate dev cost (76% of Claude Code spend, ~$1.90/M effective)
+- Haiku classification: ~$0.001/query — no need for a larger model
+- Parallel FHIR fetches (`asyncio.gather`) cut execute_tools latency by ~60%
 
 ### Dashboards
 
-- **LangSmith:** Full trace visualization with tokenized PHI, per-node timing
-- **Frontend MetricsPanel:** Collapsible panel showing node timings bar chart,
-  token usage grid, and cost per query
-- **API response:** Every triage response includes `latency_ms`, `node_timings`,
-  `token_usage`, and `cost_usd`
+- **LangSmith:** trace visualization with tokenized PHI, per-node timing
+- **Frontend MetricsPanel:** node timings bar chart, token usage, cost per query
+- **API response:** `latency_ms`, `node_timings`, `token_usage`, `cost_usd`
 
 ## Error Handling Strategy
 
@@ -306,16 +271,10 @@ runs with identical inputs.
 
 ## Deployment Architecture
 
-**Development:**
-- FastAPI: `uvicorn --reload` on localhost:8080
-- OpenEMR: Docker on localhost:8300
-- Frontend: `next dev` on localhost:3000
-
-**Production:**
-- Backend: Railway (`opentriage-api-production.up.railway.app`)
-- Frontend: Vercel (`frontend-eta-virid-88.vercel.app`)
-- OpenEMR: Docker (included in this repo)
-- Secrets: Environment variables (migration path → vault)
+| Environment | FastAPI | Frontend | OpenEMR | Secrets |
+|-------------|---------|----------|---------|---------|
+| Dev | `uvicorn --reload` :8080 | `next dev` :3000 | Docker :8300 | `.env` |
+| Prod | Railway | Vercel | Docker | Env vars → vault |
 
 ## Security Model
 
@@ -324,35 +283,18 @@ runs with identical inputs.
 - **PHI:** HMAC-tokenized before LLM calls, never in logs/traces, 10 audit tests
 - **Input:** 7+ prompt injection patterns with Unicode normalization at graph entry
 - **Output:** Three-tier verification pipeline before response delivery
-- **Rate limiting:** Sliding window algorithm in API middleware
-- **Audit:** LangSmith traces (tokenized), structured request logs with timing
+- **Rate limiting:** Sliding window in API middleware; LangSmith traces for audit
 
 ## Open Source Contribution
 
-The **OpenTriage Clinical Triage Evaluation Dataset** is published at
-[`tests/golden/`](../tests/golden/) under GPL-3.0. It contains 52 structured
-YAML test cases for evaluating clinical triage AI agents.
-
-The dataset covers:
-- 18 happy-path symptom triage scenarios (chest pain, pediatric fever, etc.)
-- 6 medication safety cases (drug interactions, polypharmacy)
-- 8 adversarial inputs (prompt injection, jailbreak, data exfiltration)
-- 7 edge cases (empty query, non-English, contradictory symptoms)
-- 13 additional cases (out-of-scope, safety-critical, general clinical)
-
-Each case specifies expected classification, required/forbidden response
-elements, safety constraints, and tool selection. See
-[`tests/golden/README.md`](../tests/golden/README.md) for usage instructions
-and [`tests/golden/SCHEMA.md`](../tests/golden/SCHEMA.md) for the field
-specification.
+The **OpenTriage Clinical Triage Evaluation Dataset** — 54 structured YAML cases
+covering symptom triage, medication safety, adversarial inputs, and edge cases —
+is published at [`tests/golden/`](../tests/golden/) under GPL-3.0. See the
+[README](../tests/golden/README.md) for usage and
+[SCHEMA](../tests/golden/SCHEMA.md) for the field specification.
 
 ## Cost Model
 
-Full analysis in [`cost-analysis.md`](cost-analysis.md). Two configurations:
-
-| Config | Cost/query | Use case |
-|--------|-----------|----------|
-| Minimal (Haiku only) | ~$0.002 | High-volume screening, low-risk queries |
-| Accuracy-optimized (Haiku + Sonnet) | ~$0.051 | Symptom triage, medication safety |
-
-At 10,000 queries/month: $20 (minimal) to $510 (optimized).
+Full token budget, dual-config projections, and actual development spend are in
+[`cost-analysis.md`](cost-analysis.md). Range: ~$0.002/query (Haiku-only
+screening) to ~$0.051/query (full Sonnet verification pipeline).

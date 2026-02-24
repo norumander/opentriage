@@ -20,7 +20,7 @@ class ToolOutput(BaseModel):
 
 ---
 
-## MVP Tools (5)
+## Implemented Tools (8)
 
 ### 1. PatientSummaryTool
 
@@ -133,19 +133,7 @@ class VitalsOutput(ToolOutput):
 **FHIR query:**
 - `GET /fhir/Observation?patient={uuid}&category=vital-signs&_sort=-date&_count={count}`
 
-**LOINC codes for vitals:**
-
-| Vital              | LOINC    |
-|---------------------|----------|
-| Systolic BP         | 8480-6   |
-| Diastolic BP        | 8462-4   |
-| Heart rate          | 8867-4   |
-| Respiratory rate    | 9279-1   |
-| Body temperature    | 8310-5   |
-| Oxygen saturation   | 2708-6   |
-| Body weight         | 29463-7  |
-| Body height         | 8302-2   |
-| BMI                 | 39156-5  |
+**LOINC codes:** See [`openemr-fhir-reference.md`](openemr-fhir-reference.md) §Vital Signs for the full LOINC mapping.
 
 ### 4. DrugInteractionTool
 
@@ -202,9 +190,90 @@ class TriageUrgencyOutput(ToolOutput):
 
 ---
 
-## Post-MVP Tools (3) — Stub Schemas
+### 6. EncounterHistoryTool
 
-### 6. LabResultsTool
+Retrieves recent patient encounters with type, provider, and reasons.
+
+```python
+class EncountersInput(ToolInput):
+    count: int = 10  # Number of recent encounters
+
+class EncountersOutput(ToolOutput):
+    tool_name: str = "encounters"
+    # data shape:
+    # {
+    #   "encounters": [
+    #     {
+    #       "type": str,
+    #       "status": str,
+    #       "period_start": str (ISO 8601),
+    #       "period_end": str (ISO 8601),
+    #       "provider": str,
+    #       "reasons": list[str],
+    #       "fhir_id": str
+    #     }
+    #   ]
+    # }
+```
+
+**FHIR query:**
+- `GET /fhir/Encounter?patient={uuid}&_sort=-date&_count={count}`
+
+### 7. ProvidersTool
+
+Searches for active practitioners in the organization.
+
+```python
+class ProvidersOutput(ToolOutput):
+    tool_name: str = "providers"
+    # data shape:
+    # {
+    #   "providers": [
+    #     {
+    #       "name": str,
+    #       "specialty": str,
+    #       "npi": str,
+    #       "active": bool,
+    #       "fhir_id": str
+    #     }
+    #   ]
+    # }
+```
+
+**FHIR query:**
+- `GET /fhir/Practitioner?active=true`
+
+### 8. AppointmentsTool
+
+Retrieves upcoming booked/pending appointments for a patient.
+
+```python
+class AppointmentsOutput(ToolOutput):
+    tool_name: str = "appointments"
+    # data shape:
+    # {
+    #   "appointments": [
+    #     {
+    #       "date": str (ISO 8601),
+    #       "end": str (ISO 8601),
+    #       "status": str,
+    #       "type": str,
+    #       "provider": str,
+    #       "instructions": str,
+    #       "fhir_id": str
+    #     }
+    #   ]
+    # }
+```
+
+**FHIR query:**
+- `GET /fhir/Appointment?patient={uuid}&status=booked,pending`
+
+---
+
+## Planned Tools (2)
+
+### LabResultsTool
 
 ```python
 class LabResultsInput(ToolInput):
@@ -213,16 +282,10 @@ class LabResultsInput(ToolInput):
 
 class LabResultsOutput(ToolOutput):
     tool_name: str = "lab_results"
-    # TODO(feat): Implement after MVP
-    # FHIR: GET /fhir/Observation?patient={uuid}&category=laboratory
+    # TODO(feat): Implement — FHIR: GET /fhir/Observation?patient={uuid}&category=laboratory
 ```
 
-### 7. EncounterHistoryTool (Implemented)
-
-See `tools/fhir/encounters.py` — retrieves recent encounters via
-`GET /fhir/Encounter?patient={uuid}&_sort=-date`.
-
-### 8. ClinicalGuidelineTool
+### ClinicalGuidelineTool
 
 ```python
 class ClinicalGuidelineInput(BaseModel):
@@ -231,5 +294,5 @@ class ClinicalGuidelineInput(BaseModel):
 
 class ClinicalGuidelineOutput(ToolOutput):
     tool_name: str = "clinical_guidelines"
-    # TODO(feat): Implement after MVP — may use external guideline APIs
+    # TODO(feat): Implement — may use external guideline APIs
 ```

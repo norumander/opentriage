@@ -32,7 +32,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### M3 — Evaluation & Hardening
 - [x] LLM-as-judge eval pipeline running
-- [x] Golden file regression suite (52 cases)
+- [x] Golden file regression suite (54 cases)
 - [x] Latency P95 < 5s for triage queries
 - [x] Cost per query < $0.05
 - [x] Security audit (prompt injection, PHI leakage)
@@ -49,6 +49,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - [x] 47 frontend unit tests passing
 
 ## [Unreleased]
+
+### Added (Eval Infrastructure Overhaul — 2026-02-24)
+- CI workflow (`eval.yml`) running golden + scored evals on push to agent/
+- `src/eval/report.py` — Markdown report generation with per-case breakdown
+- `src/eval/ci_runner.py` — CI entry point for eval pipeline
+- Dosage range checking via curated 60-drug max daily dose table
+- `check_dosage_bounds()` wired into verify_inline as 5th hard-block layer
+- Assumption context attached to dosage findings (age/weight defaults noted)
+- 2 new golden cases for dosage safety (54 total)
+- Docs audit: fixed stale content, eliminated duplication across 5 doc files
 
 ## [0.1.0] — 2026-02-24
 
