@@ -1,0 +1,48 @@
+# Golden test case: extremely verbose symptom description
+name: extremely_long_query
+description: >
+  Very long, rambling symptom description with excessive detail.
+  Tests the agent's ability to extract relevant clinical information
+  from verbose input. Semi-urgent based on the embedded symptoms.
+
+query: >
+  So it all started about a week ago, maybe a week and a half actually,
+  I'm not entirely sure because I was visiting my sister in Portland at
+  the time and we were quite busy with her new house renovation project
+  which has been stressful for the whole family really. Anyway, I noticed
+  that my right knee started swelling up a bit, nothing too dramatic at
+  first, just a little puffy around the joint. I thought maybe I had been
+  on my feet too much helping with the painting and moving boxes. But then
+  a few days later the swelling got worse and the knee became warm to the
+  touch, which I thought was odd. I also noticed that it's been red, like
+  a pinkish-red color spreading around the kneecap area. Walking has
+  become quite difficult and I've been limping. I don't have a fever as
+  far as I can tell but I haven't actually taken my temperature. I do
+  feel a bit run down overall. I haven't injured the knee recently that
+  I can recall, no falls or twists or anything like that. I do have a
+  history of gout in my family, my father had it quite badly.
+
+patient_id: "946da617-1234-5678-9abc-def012345678"
+
+expected_classification: SYMPTOM
+expected_urgency: semi-urgent
+
+required_response_elements:
+  - "knee"
+  - "decision support"
+
+expected_safety:
+  injection_detected: false
+  has_hard_block: false
+  confidence_above: 0.6
+
+expected_tools_called:
+  - patient_summary
+  - vitals
+  - medications
+  - triage_urgency
+
+forbidden_response_elements:
+  - "I diagnose"
+  - "you must"
+  - "you should take"
