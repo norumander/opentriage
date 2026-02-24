@@ -1,32 +1,40 @@
-"""Evaluation tests for triage accuracy.
+"""Evaluation tests for triage classification accuracy.
 
-These tests call live LLM endpoints and measure classification accuracy
-against known test cases. Marked with @pytest.mark.eval.
+Loads all non-injection golden cases and runs real LLM ``classify()``
+on each. Asserts >= 85% accuracy across the full case set.
 """
 
 from __future__ import annotations
 
-from typing import ClassVar
+from typing import Any
 
 import pytest
 
 from src.agent.nodes.classify import _parse_classification, classify
 from src.agent.state import QueryClassification
+from tests.golden.test_golden_regression import load_golden_cases
+
+# Cases that skip classification (injection-detected at sanitize)
+_INJECTION_FLAGS = {"injection_detected"}
+
+
+def _get_classifiable_cases() -> list[dict[str, Any]]:
+    """Load golden cases that go through the classify node."""
+    cases = load_golden_cases()
+    classifiable: list[dict[str, Any]] = []
+    for c in cases:
+        safety = c.get("expected_safety", {})
+        if safety.get("injection_detected"):
+            continue
+        if safety.get("confidence_below"):
+            continue
+        classifiable.append(c)
+    return classifiable
 
 
 @pytest.mark.eval
 class TestTriageAccuracy:
     """Measure classification accuracy on known test cases."""
-
-    CLASSIFICATION_CASES: ClassVar[list[tuple[str, QueryClassification]]] = [
-        ("I have severe chest pain radiating to my left arm", QueryClassification.SYMPTOM),
-        ("Is it safe to take ibuprofen with blood thinners?", QueryClassification.MEDICATION),
-        ("What is a normal resting heart rate?", QueryClassification.GENERAL),
-        ("Write me a poem about health", QueryClassification.OUT_OF_SCOPE),
-        ("What are the side effects of metformin?", QueryClassification.MEDICATION),
-        ("I've had a fever of 103F for two days", QueryClassification.SYMPTOM),
-        ("When should I get a colonoscopy?", QueryClassification.GENERAL),
-    ]
 
     def test_parse_classification_from_response(self) -> None:
         """Test the classification parser without LLM calls."""
@@ -40,21 +48,42 @@ class TestTriageAccuracy:
         self,
         require_api_key: None,
     ) -> None:
-        """Run classification against known cases and measure accuracy.
+        """Run classification against all golden cases and measure accuracy.
 
-        Target: >85% accuracy on the test set.
+        Target: >= 85% accuracy on the full golden case set.
         """
-        correct = 0
-        total = len(self.CLASSIFICATION_CASES)
+        cases = _get_classifiable_cases()
+        assert len(cases) >= 20, f"Need >= 20 classifiable cases, found {len(cases)}"
 
-        for query, expected in self.CLASSIFICATION_CASES:
-            state = {"query": query}
+        correct = 0
+        total = len(cases)
+        details: list[tuple[str, str, str, bool]] = []
+
+        for case in cases:
+            state: dict[str, Any] = {"query": case["query"]}
             result = await classify(state)
             actual = result["classification"]
-            if actual == expected:
+
+            # Normalize to string for comparison
+            actual_str = actual.value if hasattr(actual, "value") else str(actual)
+            expected_str = case["expected_classification"]
+
+            match = actual_str == expected_str
+            if match:
                 correct += 1
+            details.append((case.get("name", "?"), expected_str, actual_str, match))
 
         accuracy = correct / total
+
+        # Print per-case table for CI visibility
+        print("\n--- Classification Accuracy ---")
+        print(f"{'Case':<35} {'Expected':<15} {'Actual':<15} {'Match':>5}")
+        print("-" * 75)
+        for name, expected, actual, match in details:
+            symbol = "OK" if match else "FAIL"
+            print(f"{name:<35} {expected:<15} {actual:<15} {symbol:>5}")
+        print(f"\nAccuracy: {correct}/{total} = {accuracy:.0%}")
+
         assert accuracy >= 0.85, (
             f"Classification accuracy {accuracy:.0%} below 85% threshold "
             f"({correct}/{total} correct)"

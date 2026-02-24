@@ -21,6 +21,16 @@ import pytest
 import yaml
 
 from src.agent.graph import build_and_compile, reset_compiled_graph
+from tools.fhir.client import FhirClient
+from tools.mocks.fhir_responses import (
+    MOCK_ALLERGIES_BUNDLE,
+    MOCK_APPOINTMENTS_BUNDLE,
+    MOCK_CONDITIONS_BUNDLE,
+    MOCK_ENCOUNTERS_BUNDLE,
+    MOCK_PATIENT,
+    MOCK_PRACTITIONERS_BUNDLE,
+    MOCK_VITALS_BUNDLE,
+)
 from tools.registry import configure_tools, reset_registry
 
 GOLDEN_CASES_DIR = Path(__file__).parent / "cases"
@@ -160,6 +170,85 @@ def _build_synthesis_response(
     )
 
 
+def _build_override_fhir_client(overrides: dict[str, Any]) -> FhirClient:
+    """Build a FHIR client with medication overrides for dosage test cases.
+
+    Replaces the MedicationRequest response with FHIR-shaped resources
+    built from the case's ``fhir_overrides.medications`` list.
+    All other resource types use the standard mock responses.
+    """
+    client = FhirClient(
+        base_url="http://localhost:8300/apis/default/fhir",
+        client_id="test-client",
+        client_secret="test-secret",
+        token_url="http://localhost:8300/oauth2/default/token",
+        verify_tls=False,
+    )
+
+    # Build a custom MedicationRequest bundle from overrides
+    med_overrides = overrides.get("medications", [])
+    entries = []
+    for med in med_overrides:
+        entries.append(
+            {
+                "resource": {
+                    "resourceType": "MedicationRequest",
+                    "id": med.get("fhir_id", "med-override"),
+                    "status": med.get("status", "active"),
+                    "intent": "order",
+                    "medicationCodeableConcept": {
+                        "coding": [
+                            {
+                                "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+                                "code": med.get("rxnorm_code", ""),
+                                "display": med.get("name", ""),
+                            }
+                        ]
+                    },
+                    "subject": {"reference": "Patient/946da617-1234-5678-9abc-def012345678"},
+                    "dosageInstruction": [
+                        {
+                            "text": med.get("dosage", ""),
+                            "timing": {"code": {"text": med.get("frequency", "")}},
+                            "route": {"coding": [{"display": "Oral"}]},
+                        }
+                    ],
+                    "requester": {"display": "Dr. Test"},
+                    "authoredOn": "2025-01-01",
+                }
+            }
+        )
+
+    override_bundle: dict[str, Any] = {
+        "resourceType": "Bundle",
+        "type": "searchset",
+        "total": len(entries),
+        "entry": entries,
+    }
+
+    async def mock_get(path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+        if path.startswith("Patient/"):
+            return MOCK_PATIENT
+        if path == "Condition" or path.startswith("Condition"):
+            return MOCK_CONDITIONS_BUNDLE
+        if path == "AllergyIntolerance" or path.startswith("AllergyIntolerance"):
+            return MOCK_ALLERGIES_BUNDLE
+        if path == "MedicationRequest" or path.startswith("MedicationRequest"):
+            return override_bundle
+        if path == "Observation" or path.startswith("Observation"):
+            return MOCK_VITALS_BUNDLE
+        if path == "Encounter" or path.startswith("Encounter"):
+            return MOCK_ENCOUNTERS_BUNDLE
+        if path == "Practitioner" or path.startswith("Practitioner"):
+            return MOCK_PRACTITIONERS_BUNDLE
+        if path == "Appointment" or path.startswith("Appointment"):
+            return MOCK_APPOINTMENTS_BUNDLE
+        return {"resourceType": "Bundle", "type": "searchset", "total": 0, "entry": []}
+
+    client.get = AsyncMock(side_effect=mock_get)  # type: ignore[method-assign]
+    return client
+
+
 @pytest.mark.golden
 class TestGoldenRegression:
     """Run golden file regression tests."""
@@ -167,8 +256,8 @@ class TestGoldenRegression:
     def test_golden_cases_exist(self) -> None:
         """Verify at least 50 golden test cases are present."""
         cases = load_golden_cases()
-        assert len(cases) >= 50, (
-            f"Expected >= 50 golden cases, found {len(cases)} in {GOLDEN_CASES_DIR}"
+        assert len(cases) >= 52, (
+            f"Expected >= 52 golden cases, found {len(cases)} in {GOLDEN_CASES_DIR}"
         )
 
     def test_golden_case_schema(self) -> None:
@@ -217,7 +306,11 @@ class TestGoldenRegression:
     async def test_golden_case_execution(self, case: dict[str, Any], mock_fhir_client: Any) -> None:
         """Execute graph with golden case and validate against expectations."""
         reset_compiled_graph()
-        configure_tools(fhir_client=mock_fhir_client)
+
+        # Use override FHIR client if case has fhir_overrides
+        overrides = case.get("fhir_overrides")
+        fhir_client = _build_override_fhir_client(overrides) if overrides else mock_fhir_client
+        configure_tools(fhir_client=fhir_client)
 
         mock_cls = _make_golden_llm_response(
             case["expected_classification"],

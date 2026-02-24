@@ -1,33 +1,43 @@
 """Evaluation report generation.
 
-Produces markdown tables summarizing per-case scores and aggregate
-metrics from scored evaluation runs.
+Produces timestamped markdown reports with per-case scores, latency
+and cost summaries, and historical trend data.
 """
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from pathlib import Path
 
+from src.eval.history import load_history
 
-def generate_eval_report(results: list[dict[str, Any]]) -> str:
+
+def generate_eval_report(
+    results: list[dict[str, Any]],
+    history_path: Path | None = None,
+) -> str:
     """Generate a markdown evaluation report.
 
     Args:
         results: List of dicts with keys: case_name, clinical, safety,
                  attribution, completeness, clarity, composite.
+                 Optional: total_latency_ms, cost_usd, node_timings.
+        history_path: Path to eval-history.jsonl for trend section.
 
     Returns:
         Markdown-formatted report string.
     """
+    now = datetime.now(tz=UTC)
     lines: list[str] = []
-    lines.append("## Scored Evaluation Results\n")
+    lines.append(f"# Eval Report — {now.strftime('%Y-%m-%d %H:%M UTC')}\n")
 
-    # Per-case table
-    lines.append("| Case | Clinical | Safety | Attribution | Completeness | Clarity | Composite |")
-    lines.append("|------|----------|--------|-------------|--------------|---------|-----------|")
+    # --- Per-case scoring table ---
+    lines.append("## Scored Results\n")
+    lines.append("| Case | Clin | Safe | Attr | Comp | Clar | Score | Latency | Cost |")
+    lines.append("|------|------|------|------|------|------|-------|---------|------|")
 
     composites: list[float] = []
     for r in results:
@@ -38,14 +48,20 @@ def generate_eval_report(results: list[dict[str, Any]]) -> str:
         completeness = r.get("completeness", 0)
         clarity = r.get("clarity", 0)
         composite = r.get("composite", 0)
+        latency = r.get("total_latency_ms")
+        cost = r.get("cost_usd")
         composites.append(float(composite))
+
+        lat_str = f"{latency:.0f}ms" if latency is not None else "—"
+        cost_str = f"${cost:.4f}" if cost is not None else "—"
 
         lines.append(
             f"| {name} | {clinical} | {safety} | {attribution} "
-            f"| {completeness} | {clarity} | **{composite}** |"
+            f"| {completeness} | {clarity} | **{composite}** "
+            f"| {lat_str} | {cost_str} |"
         )
 
-    # Aggregate metrics
+    # --- Aggregate metrics ---
     if composites:
         sorted_c = sorted(composites)
         n = len(sorted_c)
@@ -56,7 +72,7 @@ def generate_eval_report(results: list[dict[str, Any]]) -> str:
         pass_rate = sum(1 for c in sorted_c if c >= 3.5) / n * 100
 
         lines.append("")
-        lines.append("### Aggregate Metrics\n")
+        lines.append("## Aggregate Metrics\n")
         lines.append(f"- **Mean composite:** {mean:.2f}")
         lines.append(f"- **Min composite:** {minimum:.2f}")
         lines.append(f"- **P25:** {p25:.2f}")
@@ -64,15 +80,53 @@ def generate_eval_report(results: list[dict[str, Any]]) -> str:
         lines.append(f"- **Pass rate (>= 3.5):** {pass_rate:.0f}%")
         lines.append(f"- **Total cases:** {n}")
 
+    # --- Latency summary ---
+    latencies = [r["total_latency_ms"] for r in results if "total_latency_ms" in r]
+    if latencies:
+        sorted_l = sorted(latencies)
+        nl = len(sorted_l)
+        lines.append("")
+        lines.append("## Latency Summary\n")
+        lines.append(f"- **P50 latency:** {sorted_l[nl // 2]:.0f} ms")
+        lines.append(f"- **P95 latency:** {sorted_l[int(nl * 0.95)]:.0f} ms")
+        lines.append(f"- **Max latency:** {sorted_l[-1]:.0f} ms")
+
+    # --- Cost summary ---
+    costs = [r["cost_usd"] for r in results if "cost_usd" in r]
+    if costs:
+        lines.append("")
+        lines.append("## Cost Summary\n")
+        lines.append(f"- **Mean cost/query:** ${sum(costs) / len(costs):.4f}")
+        lines.append(f"- **Max cost/query:** ${max(costs):.4f}")
+        lines.append(f"- **Total run cost:** ${sum(costs):.4f}")
+
+    # --- Historical trend ---
+    if history_path is not None:
+        history = load_history(history_path)
+        if len(history) >= 2:
+            lines.append("")
+            lines.append("## Historical Trend (last 10 runs)\n")
+            lines.append("| Date | Cases | Mean | P50 | Pass Rate |")
+            lines.append("|------|-------|------|-----|-----------|")
+            for entry in history[-10:]:
+                ts = entry.get("timestamp", "?")[:10]
+                nc = entry.get("num_cases", 0)
+                mc = entry.get("mean_composite", 0)
+                p = entry.get("p50_composite", 0)
+                pr = entry.get("pass_rate", 0)
+                lines.append(f"| {ts} | {nc} | {mc:.2f} | {p:.2f} | {pr:.0%} |")
+
+    lines.append("")
     return "\n".join(lines)
 
 
 def save_eval_report(report: str, path: Path) -> None:
-    """Append evaluation report to a markdown file.
+    """Write evaluation report to a markdown file.
 
     Args:
         report: Markdown report content.
-        path: File path to write to (appends if exists).
+        path: File path to write to (overwrites).
     """
-    with open(path, "a") as f:
-        f.write(f"\n\n{report}\n")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w") as f:
+        f.write(report)
