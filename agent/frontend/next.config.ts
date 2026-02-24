@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* Minimal config — all rendering is client-side */
+  /* standalone output for optimized Vercel deployment */
+  output: "standalone",
 };
 
 export default nextConfig;
