@@ -28,6 +28,7 @@ TOOL_DISPATCH: dict[str, list[str]] = {
         "patient_summary",
         "vitals",
         "medications",
+        "encounters",
         "triage_urgency",
     ],
     QueryClassification.MEDICATION: [
@@ -37,11 +38,14 @@ TOOL_DISPATCH: dict[str, list[str]] = {
     ],
     QueryClassification.GENERAL: [
         "patient_summary",
+        "encounters",
+        "providers",
+        "appointments",
     ],
 }
 
-# Phase 1 tools that run without dependencies on other tool outputs
-PHASE_1_TOOLS = {"patient_summary", "medications", "vitals"}
+# Phase 1 tools that run without dependencies on other tool output
+PHASE_1_TOOLS = {"patient_summary", "medications", "vitals", "encounters", "providers", "appointments"}
 
 
 async def _run_tool(name: str, tool_input: ToolInput) -> ToolOutput:

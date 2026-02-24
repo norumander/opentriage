@@ -40,14 +40,20 @@ def configure_tools(fhir_client: FhirClient | None = None, **kwargs: Any) -> Non
     # Import here to avoid circular imports at module load
     from tools.external.drug_interactions import DrugInteractionTool
     from tools.external.triage_urgency import TriageUrgencyTool
+    from tools.fhir.appointments import AppointmentsTool
+    from tools.fhir.encounters import EncountersTool
     from tools.fhir.medications import MedicationsTool
     from tools.fhir.patient_summary import PatientSummaryTool
+    from tools.fhir.providers import ProvidersTool
     from tools.fhir.vitals import VitalsTool
 
     _registry.clear()
     _registry["patient_summary"] = PatientSummaryTool(fhir_client=client)
     _registry["medications"] = MedicationsTool(fhir_client=client)
     _registry["vitals"] = VitalsTool(fhir_client=client)
+    _registry["encounters"] = EncountersTool(fhir_client=client)
+    _registry["providers"] = ProvidersTool(fhir_client=client)
+    _registry["appointments"] = AppointmentsTool(fhir_client=client)
     _registry["drug_interactions"] = DrugInteractionTool()
     _registry["triage_urgency"] = TriageUrgencyTool()
     _configured = True

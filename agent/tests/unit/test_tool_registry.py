@@ -23,6 +23,9 @@ class TestToolRegistry:
             "patient_summary",
             "medications",
             "vitals",
+            "encounters",
+            "providers",
+            "appointments",
             "drug_interactions",
             "triage_urgency",
         ]:
