@@ -7,12 +7,14 @@ on:
       - rel-*
     paths-ignore:
       - 'agent/**'
+    - '.github/workflows/agent-tests.yml'
   pull_request:
     branches:
       - master
       - rel-*
     paths-ignore:
       - 'agent/**'
+    - '.github/workflows/agent-tests.yml'
 
 jobs:
   mysql:

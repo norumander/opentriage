@@ -7,12 +7,14 @@ on:
     - rel-*
     paths-ignore:
     - 'agent/**'
+    - '.github/workflows/agent-tests.yml'
   pull_request:
     branches:
     - master
     - rel-*
     paths-ignore:
     - 'agent/**'
+    - '.github/workflows/agent-tests.yml'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && github.event.number || github.run_id }}

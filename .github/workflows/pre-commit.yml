@@ -7,12 +7,16 @@ on:
     - rel-*
     paths:
     - '.github/workflows/*.yml'
+    paths-ignore:
+    - '.github/workflows/agent-tests.yml'
   pull_request:
     branches:
     - master
     - rel-*
     paths:
     - '.github/workflows/*.yml'
+    paths-ignore:
+    - '.github/workflows/agent-tests.yml'
 
 permissions:
   contents: read

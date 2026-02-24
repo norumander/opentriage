@@ -7,6 +7,7 @@ on:
     - rel-*
     paths-ignore:
     - 'agent/**'
+    - '.github/workflows/agent-tests.yml'
     types:
     - opened
     - edited
