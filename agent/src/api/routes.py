@@ -12,6 +12,7 @@ import time
 from typing import Any
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from fastapi.responses import JSONResponse
 
 from src.agent.graph import build_and_compile
 from src.agent.timing import get_node_timings, reset_node_timings
@@ -65,39 +66,46 @@ def _state_to_response(state: dict[str, Any]) -> TriageResponse:
 
 
 @router.post("/api/triage", response_model=TriageResponse)
-async def triage(request: TriageRequest) -> TriageResponse:
+async def triage(request: TriageRequest) -> TriageResponse | JSONResponse:
     """Process a triage query synchronously.
 
     Runs the full 8-node agent graph and returns the final response
     with timing and cost instrumentation.
     """
-    reset_node_timings()
-    counter = get_token_counter()
-    counter.reset()
-    start = time.perf_counter()
+    try:
+        reset_node_timings()
+        counter = get_token_counter()
+        counter.reset()
+        start = time.perf_counter()
 
-    initial_state: dict[str, Any] = {
-        "query": request.query,
-        "patient_id": request.patient_id,
-    }
+        initial_state: dict[str, Any] = {
+            "query": request.query,
+            "patient_id": request.patient_id,
+        }
 
-    graph = build_and_compile()
-    final_state = await graph.ainvoke(initial_state)
+        graph = build_and_compile()
+        final_state = await graph.ainvoke(initial_state)
 
-    latency_ms = (time.perf_counter() - start) * 1000
-    node_timings = get_node_timings()
-    totals = counter.get_totals()
+        latency_ms = (time.perf_counter() - start) * 1000
+        node_timings = get_node_timings()
+        totals = counter.get_totals()
 
-    response = _state_to_response(final_state)
-    response.latency_ms = latency_ms
-    response.node_timings = node_timings
-    response.token_usage = {
-        "input_tokens": int(totals["input_tokens"]),
-        "output_tokens": int(totals["output_tokens"]),
-    }
-    response.cost_usd = float(totals["cost_usd"])
+        response = _state_to_response(final_state)
+        response.latency_ms = latency_ms
+        response.node_timings = node_timings
+        response.token_usage = {
+            "input_tokens": int(totals["input_tokens"]),
+            "output_tokens": int(totals["output_tokens"]),
+        }
+        response.cost_usd = float(totals["cost_usd"])
 
-    return response
+        return response
+    except Exception:
+        logger.exception("Triage request failed")
+        return JSONResponse(
+            status_code=500,
+            content={"error": "Internal server error during triage processing"},
+        )
 
 
 @router.websocket("/ws/triage")
