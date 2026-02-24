@@ -17,7 +17,7 @@ from src.agent.state import QueryClassification
 from src.agent.token_counter import get_token_counter
 
 # Haiku for classification: simple 5-category routing task, ~3x faster, ~10x cheaper
-CLASSIFY_MODEL = os.getenv("TRIAGE_CLASSIFY_MODEL", "claude-haiku-3-20240307")
+CLASSIFY_MODEL = os.getenv("TRIAGE_CLASSIFY_MODEL", "claude-haiku-4-5-20251001")
 
 
 def _parse_classification(response_text: str) -> QueryClassification:
