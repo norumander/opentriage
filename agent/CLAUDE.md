@@ -298,6 +298,9 @@ Before every `git commit`, the committing agent **must**:
 
 1. **Create or update** `docs/ai-logs/YYYY-MM-DD-branch-name.md`:
    - Session summary, changes made, decisions, errors encountered
+   - **Lessons learned** — when a fix required multiple attempts, log what
+     was tried, what failed, what ultimately worked, and why. This builds
+     a searchable knowledge base for future debugging.
    - **Token usage** — extract from the conversation transcript at
      `~/.claude/projects/<project-hash>/<session-id>.jsonl`
      (parse `message.usage` fields: `input_tokens`,
