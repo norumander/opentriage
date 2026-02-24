@@ -12,9 +12,12 @@ from typing import Any
 
 from tools.mocks.fhir_responses import (
     MOCK_ALLERGIES_BUNDLE,
+    MOCK_APPOINTMENTS_BUNDLE,
     MOCK_CONDITIONS_BUNDLE,
+    MOCK_ENCOUNTERS_BUNDLE,
     MOCK_MEDICATIONS_BUNDLE,
     MOCK_PATIENT,
+    MOCK_PRACTITIONERS_BUNDLE,
     MOCK_VITALS_BUNDLE,
 )
 
@@ -27,6 +30,9 @@ _ROUTE_TABLE: list[tuple[str, dict[str, Any]]] = [
     ("AllergyIntolerance", MOCK_ALLERGIES_BUNDLE),
     ("MedicationRequest", MOCK_MEDICATIONS_BUNDLE),
     ("Observation", MOCK_VITALS_BUNDLE),
+    ("Encounter", MOCK_ENCOUNTERS_BUNDLE),
+    ("Practitioner", MOCK_PRACTITIONERS_BUNDLE),
+    ("Appointment", MOCK_APPOINTMENTS_BUNDLE),
 ]
 
 

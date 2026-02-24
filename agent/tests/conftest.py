@@ -15,9 +15,12 @@ from src.agent.state import AgentState, QueryClassification
 from tools.fhir.client import FhirClient
 from tools.mocks.fhir_responses import (
     MOCK_ALLERGIES_BUNDLE,
+    MOCK_APPOINTMENTS_BUNDLE,
     MOCK_CONDITIONS_BUNDLE,
+    MOCK_ENCOUNTERS_BUNDLE,
     MOCK_MEDICATIONS_BUNDLE,
     MOCK_PATIENT,
+    MOCK_PRACTITIONERS_BUNDLE,
     MOCK_VITALS_BUNDLE,
 )
 
@@ -53,6 +56,12 @@ def mock_fhir_client() -> FhirClient:
             return MOCK_MEDICATIONS_BUNDLE
         if path == "Observation" or path.startswith("Observation"):
             return MOCK_VITALS_BUNDLE
+        if path == "Encounter" or path.startswith("Encounter"):
+            return MOCK_ENCOUNTERS_BUNDLE
+        if path == "Practitioner" or path.startswith("Practitioner"):
+            return MOCK_PRACTITIONERS_BUNDLE
+        if path == "Appointment" or path.startswith("Appointment"):
+            return MOCK_APPOINTMENTS_BUNDLE
         return {"resourceType": "Bundle", "type": "searchset", "total": 0, "entry": []}
 
     client.get = AsyncMock(side_effect=mock_get)  # type: ignore[method-assign]
