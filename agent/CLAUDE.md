@@ -251,6 +251,7 @@ Before every commit, verify:
 4. `pytest -x` — all tests pass
 5. No `.env` files staged (`git diff --cached --name-only | grep -v example`)
 6. No PHI in diffs (`git diff --cached | grep -iE "SSN|DOB|MRN"` returns empty)
+7. **AI log updated** — see §10 (token usage, cost, session summary)
 
 ### Structured TODOs
 Use format: `TODO(category): description`
@@ -270,13 +271,49 @@ Use format: `TODO(category): description`
 - Prompts in separate files, not embedded in node logic
 - One concern per module — classification logic shouldn't know about PHI
 
-## 10. AI Log Automation
+## 10. AI Log Automation (MANDATORY per commit)
 
-Before merging any feature branch, generate:
-- `docs/ai-logs/YYYY-MM-DD-branch-name.md` with session summary
-- Update `docs/cost-analysis.md` with actual token spend
-- Update `CHANGELOG.md` with changes
-- Update this file's "Current Status" section
+AI session logging is **required for every commit**, not just merges. Token
+usage data is lost if not captured at commit time.
+
+### Per-Commit Requirements
+
+Before every `git commit`, the committing agent **must**:
+
+1. **Create or update** `docs/ai-logs/YYYY-MM-DD-branch-name.md`:
+   - Session summary, changes made, decisions, errors encountered
+   - **Token usage** — extract from the conversation transcript at
+     `~/.claude/projects/<project-hash>/<session-id>.jsonl`
+     (parse `message.usage` fields: `input_tokens`,
+     `cache_creation_input_tokens`, `cache_read_input_tokens`,
+     `output_tokens`)
+   - Calculate cost using current model pricing (see `docs/cost-analysis.md`)
+   - If multiple commits on the same branch/day, append to the existing log
+2. **Update** `docs/cost-analysis.md` — add a row to the Actual Spend Log
+
+### Per-Branch Requirements (before merge)
+
+3. **Update** `CHANGELOG.md` with changes
+4. **Update** this file's "Current Status" section if milestones changed
+
+### Token Extraction
+
+The Claude Code transcript stores per-message token counts. To extract:
+```bash
+# Sum tokens for current branch from transcript JSONL
+grep '"gitBranch":"<branch>"' <transcript>.jsonl | \
+  python -c "import sys,json; msgs=[json.loads(l) for l in sys.stdin]; \
+  u=[m['message']['usage'] for m in msgs if 'usage' in m.get('message',{})]; \
+  print(f'cache_create={sum(x.get(\"cache_creation_input_tokens\",0) for x in u)}'); \
+  print(f'cache_read={sum(x.get(\"cache_read_input_tokens\",0) for x in u)}'); \
+  print(f'output={sum(x.get(\"output_tokens\",0) for x in u)}')"
+```
+
+### Why This Matters
+
+- Token usage cannot be reconstructed after a session ends
+- Cost tracking is required for budget alerts and optimization decisions
+- AI logs provide audit trail for safety-critical code changes
 
 ## 11. Migration Paths
 

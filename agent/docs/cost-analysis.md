@@ -64,9 +64,32 @@ Infrastructure costs assume Railway/Render basic tier for API server.
 
 Track actual costs here as development progresses.
 
-| Date       | Session type | Queries | Input tokens | Output tokens | Cost   | Notes          |
-|------------|-------------|---------|-------------|---------------|--------|----------------|
-| —          | —           | —       | —           | —             | —      | No data yet    |
+| Date       | Session type | Branch | Messages | Cache Create | Cache Read | Output | Cost | Notes |
+|------------|-------------|--------|----------|-------------|------------|--------|------|-------|
+| 2026-02-23 | M1 dev | feat/tool-registry | 37 | 29,530 | 2,742,053 | 7,305 | $5.21 | Tool registry + execute_tools |
+| 2026-02-23 | M1 dev | fix/verify-inline-alignment | 16 | 12,704 | 1,404,606 | 4,291 | $2.67 | Three-layer verify_inline |
+| 2026-02-23 | M1 dev | feat/api-graph-wiring | 19 | 10,743 | 1,844,390 | 2,735 | $3.18 | API routes → graph |
+| 2026-02-23 | M1 dev | test/integration-e2e | 81 | 83,537 | 10,067,640 | 13,512 | $17.68 | E2E tests + TypedDict fix |
+| 2026-02-23 | M1 dev | test/golden-eval-execution | 51 | 153,361 | 5,216,042 | 6,561 | $11.19 | Golden execution + eval |
+| 2026-02-23 | M1 dev | (master overhead) | 67 | 161,247 | 2,995,238 | 2,647 | $7.71 | Planning, reading, merging |
+| | **M1 total** | | **271** | **451,122** | **24,269,969** | **37,051** | **$47.64** | **25 min session, Opus 4.6** |
+
+### Pricing Reference (Claude Opus 4.6)
+
+| Token type | Rate |
+|------------|------|
+| Input | $15.00 / M |
+| Cache creation | $18.75 / M |
+| Cache read | $1.50 / M |
+| Output | $75.00 / M |
+
+### M1 Observations
+
+- Cache reads dominate cost (24.3M tokens, $36.40, 76% of spend)
+- `test/integration-e2e` was the most expensive branch ($17.68) due to
+  iterative debugging of mock LLM patching and TypedDict migration
+- Output tokens were minimal (37K total) — concise model responses
+- Effective rate: ~$1.90/M tokens (heavily cache-read weighted)
 
 ## Budget Alerts
 
