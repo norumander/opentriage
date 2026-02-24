@@ -13,6 +13,7 @@ export type ChatAction =
   | { type: "SET_STREAMING"; id: string; isStreaming: boolean }
   | { type: "SET_NODE_STATUS"; id: string; node: string; status: NodeStatus }
   | { type: "SET_ERROR"; id: string; error: string }
+  | { type: "SET_FEEDBACK"; id: string; feedback: "up" | "down" }
   | { type: "CLEAR_MESSAGES" };
 
 export interface ChatState {
@@ -125,6 +126,14 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         ),
       };
 
+    case "SET_FEEDBACK":
+      return {
+        ...state,
+        messages: state.messages.map((msg) =>
+          msg.id === action.id ? { ...msg, feedback: action.feedback } : msg,
+        ),
+      };
+
     case "CLEAR_MESSAGES":
       return { ...state, messages: [] };
 
@@ -162,6 +171,11 @@ export function useChat() {
     dispatch({ type: "SET_ERROR", id, error });
   }, []);
 
+  const setFeedback = useCallback(
+    (id: string, feedback: "up" | "down") => dispatch({ type: "SET_FEEDBACK", id, feedback }),
+    [],
+  );
+
   const clearMessages = useCallback(() => dispatch({ type: "CLEAR_MESSAGES" }), []);
 
   return {
@@ -173,6 +187,7 @@ export function useChat() {
     setAgentResponse,
     setNodeStatus,
     setError,
+    setFeedback,
     clearMessages,
   };
 }

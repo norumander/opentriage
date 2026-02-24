@@ -86,6 +86,21 @@ export const NODE_LABELS: Record<PipelineNode, string> = {
 /** Status of a single pipeline node during streaming. */
 export type NodeStatus = "pending" | "running" | "complete" | "error" | "skipped";
 
+/** Request body for POST /api/feedback. */
+export interface FeedbackRequest {
+  message_id: string;
+  rating: "up" | "down";
+  session_id?: string;
+}
+
+/** Response body for POST /api/feedback. */
+export interface FeedbackResponse {
+  id: string;
+  message_id: string;
+  rating: string;
+  timestamp: number;
+}
+
 /** Chat message roles. */
 export type MessageRole = "user" | "agent";
 
@@ -98,6 +113,7 @@ export interface ChatMessage {
   triageResponse?: TriageResponse;
   nodeStatuses?: Record<string, NodeStatus>;
   isStreaming?: boolean;
+  feedback?: "up" | "down";
 }
 
 /** WebSocket connection state. */

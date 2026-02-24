@@ -4,7 +4,14 @@
  * Wraps fetch with typed request/response handling and error mapping.
  */
 
-import type { ErrorResponse, HealthResponse, TriageRequest, TriageResponse } from "./types";
+import type {
+  ErrorResponse,
+  FeedbackRequest,
+  FeedbackResponse,
+  HealthResponse,
+  TriageRequest,
+  TriageResponse,
+} from "./types";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 
@@ -40,6 +47,16 @@ export async function postTriage(request: TriageRequest): Promise<TriageResponse
     body: JSON.stringify(request),
   });
   return handleResponse<TriageResponse>(response);
+}
+
+/** POST /api/feedback — submit thumbs up/down feedback. */
+export async function postFeedback(request: FeedbackRequest): Promise<FeedbackResponse> {
+  const response = await fetch(`${API_BASE}/api/feedback`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+  });
+  return handleResponse<FeedbackResponse>(response);
 }
 
 /** GET /health — check backend health. */
