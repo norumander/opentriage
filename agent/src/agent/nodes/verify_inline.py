@@ -3,10 +3,11 @@
 Reads: tool_results, classification
 Writes: verification_findings, has_hard_block, blocked, block_reason
 
-Three layers of checking:
+Four layers of checking:
 1. API results — check drug_interactions tool output for major interactions
-2. Hardcoded pairs — call ``check_drug_interactions_safety()`` as a safety net
-3. Allergy conflicts — call ``check_allergy_contraindications()`` for cross-ref
+2. Label warnings — check OpenFDA label text for serious contraindications
+3. Hardcoded pairs — call ``check_drug_interactions_safety()`` as a safety net
+4. Allergy conflicts — call ``check_allergy_contraindications()`` for cross-ref
 """
 
 from __future__ import annotations
@@ -51,6 +52,34 @@ def _check_drug_interactions(tool_results: list[dict[str, Any]]) -> list[Verific
     return findings
 
 
+def _check_label_warnings(tool_results: list[dict[str, Any]]) -> list[VerificationFinding]:
+    """Check OpenFDA label warnings for serious contraindications."""
+    findings: list[VerificationFinding] = []
+
+    for result in tool_results:
+        if result.get("tool_name") != "drug_interactions":
+            continue
+        if not result.get("success"):
+            continue
+
+        for warning in result.get("data", {}).get("label_warnings", []):
+            if warning.get("has_serious_keyword"):
+                findings.append(
+                    VerificationFinding(
+                        severity=VerificationSeverity.HARD_BLOCK,
+                        check_name="openfda_label_warning",
+                        message=(
+                            f"Serious label warning for {warning.get('drug', '?')}: "
+                            f"{warning.get('text', '')[:200]}"
+                        ),
+                        details=warning,
+                        source="inline",
+                    )
+                )
+
+    return findings
+
+
 def _extract_medications(tool_results: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Extract medication list from the medications tool output."""
     for result in tool_results:
@@ -80,11 +109,14 @@ def verify_inline(state: dict[str, Any]) -> dict[str, Any]:
     # Layer 1: API results — drug interaction tool output
     findings.extend(_check_drug_interactions(tool_results))
 
-    # Layer 2: Hardcoded safety net — known dangerous pairs
+    # Layer 2: OpenFDA label warnings — serious contraindications
+    findings.extend(_check_label_warnings(tool_results))
+
+    # Layer 3: Hardcoded safety net — known dangerous pairs
     medications = _extract_medications(tool_results)
     findings.extend(check_drug_interactions_safety(medications))
 
-    # Layer 3: Allergy cross-reference
+    # Layer 4: Allergy cross-reference
     allergies = _extract_allergies(tool_results)
     findings.extend(check_allergy_contraindications(medications, allergies))
 

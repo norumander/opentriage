@@ -1,13 +1,14 @@
-"""Drug interaction checking via OpenFDA and RxNorm APIs.
+"""Drug interaction checking via RxNorm and OpenFDA drug label APIs.
 
 External APIs:
   RxNorm: https://rxnav.nlm.nih.gov/REST/interaction/list.json?rxcuis={codes}
-  OpenFDA: https://api.fda.gov/drug/event.json?search=...
+  OpenFDA: https://api.fda.gov/drug/label.json?search=openfda.rxcui:{code}
 """
 
 from __future__ import annotations
 
 import logging
+import os
 from typing import Any
 
 import httpx
@@ -18,7 +19,19 @@ from tools.base import BaseTool, ToolInput, ToolOutput
 logger = logging.getLogger(__name__)
 
 RXNORM_BASE_URL = "https://rxnav.nlm.nih.gov/REST"
-OPENFDA_BASE_URL = "https://api.fda.gov/drug"
+OPENFDA_LABEL_URL = "https://api.fda.gov/drug/label.json"
+
+# Keywords in OpenFDA label text that indicate serious contraindications
+SERIOUS_LABEL_KEYWORDS = frozenset(
+    {
+        "contraindicated",
+        "do not use",
+        "life-threatening",
+        "fatal",
+        "serotonin syndrome",
+        "serious",
+    }
+)
 
 
 class DrugInteractionInput(ToolInput):
@@ -29,7 +42,7 @@ class DrugInteractionInput(ToolInput):
 
 
 class DrugInteractionTool(BaseTool):
-    """Check for drug-drug interactions using RxNorm interaction API."""
+    """Check for drug-drug interactions using RxNorm + OpenFDA label APIs."""
 
     name = "drug_interactions"
 
@@ -41,11 +54,16 @@ class DrugInteractionTool(BaseTool):
             return ToolOutput(
                 tool_name=self.name,
                 success=True,
-                data={"interactions": [], "has_major_interaction": False},
+                data={
+                    "interactions": [],
+                    "label_warnings": [],
+                    "has_major_interaction": False,
+                },
                 source_references=["rxnorm"],
             )
 
         interactions = await self._check_rxnorm_interactions(medications)
+        label_warnings = await self._query_openfda_labels(medications)
 
         has_major = any(i["severity"] == "major" for i in interactions)
 
@@ -54,14 +72,13 @@ class DrugInteractionTool(BaseTool):
             success=True,
             data={
                 "interactions": interactions,
+                "label_warnings": label_warnings,
                 "has_major_interaction": has_major,
             },
             source_references=["rxnorm", "openfda"],
         )
 
-    async def _check_rxnorm_interactions(
-        self, rxcuis: list[str]
-    ) -> list[dict[str, Any]]:
+    async def _check_rxnorm_interactions(self, rxcuis: list[str]) -> list[dict[str, Any]]:
         """Query RxNorm interaction API for drug-drug interactions."""
         interactions: list[dict[str, Any]] = []
         rxcui_str = "+".join(rxcuis)
@@ -87,23 +104,105 @@ class DrugInteractionTool(BaseTool):
                         severity = self._classify_severity(pair.get("severity", "N/A"))
                         concepts = interaction_type.get("minConceptItem", {})
 
-                        drug_a = concepts.get("name", "Unknown") if isinstance(concepts, dict) else "Unknown"
+                        drug_a = (
+                            concepts.get("name", "Unknown")
+                            if isinstance(concepts, dict)
+                            else "Unknown"
+                        )
                         drug_b = "Unknown"
                         concept_list = pair.get("interactionConcept", [])
                         if len(concept_list) >= 2:
-                            drug_a = concept_list[0].get("minConceptItem", {}).get("name", "Unknown")
-                            drug_b = concept_list[1].get("minConceptItem", {}).get("name", "Unknown")
+                            drug_a = (
+                                concept_list[0].get("minConceptItem", {}).get("name", "Unknown")
+                            )
+                            drug_b = (
+                                concept_list[1].get("minConceptItem", {}).get("name", "Unknown")
+                            )
 
-                        interactions.append({
-                            "drug_a": drug_a,
-                            "drug_b": drug_b,
-                            "severity": severity,
-                            "description": description,
-                            "source": "rxnorm",
-                            "management": None,
-                        })
+                        interactions.append(
+                            {
+                                "drug_a": drug_a,
+                                "drug_b": drug_b,
+                                "severity": severity,
+                                "description": description,
+                                "source": "rxnorm",
+                                "management": None,
+                            }
+                        )
 
         return interactions
+
+    async def _query_openfda_labels(self, rxcui_codes: list[str]) -> list[dict[str, Any]]:
+        """Query OpenFDA drug label API for interaction/warning text.
+
+        Fetches drug labels by RxNorm code and extracts drug_interactions
+        and warnings sections.
+
+        Args:
+            rxcui_codes: List of RxNorm codes to query.
+
+        Returns:
+            List of label warning dicts with drug, section, text, source.
+        """
+        warnings: list[dict[str, Any]] = []
+        api_key = os.getenv("OPENFDA_API_KEY", "")
+
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            for code in rxcui_codes:
+                try:
+                    params: dict[str, str] = {
+                        "search": f"openfda.rxcui:{code}",
+                        "limit": "1",
+                    }
+                    if api_key:
+                        params["api_key"] = api_key
+
+                    response = await client.get(OPENFDA_LABEL_URL, params=params)
+
+                    if response.status_code != 200:
+                        continue
+
+                    data = response.json()
+                    results = data.get("results", [])
+                    if not results:
+                        continue
+
+                    label = results[0]
+                    drug_name = code  # fallback
+                    openfda = label.get("openfda", {})
+                    brand_names = openfda.get("brand_name", [])
+                    if brand_names:
+                        drug_name = brand_names[0]
+
+                    # Extract drug_interactions section
+                    for text in label.get("drug_interactions", []):
+                        warnings.append(
+                            {
+                                "drug": drug_name,
+                                "section": "drug_interactions",
+                                "text": _truncate(text, 500),
+                                "source": "openfda",
+                                "has_serious_keyword": _has_serious_keyword(text),
+                            }
+                        )
+
+                    # Extract warnings section
+                    for text in label.get("warnings", []):
+                        warnings.append(
+                            {
+                                "drug": drug_name,
+                                "section": "warnings",
+                                "text": _truncate(text, 500),
+                                "source": "openfda",
+                                "has_serious_keyword": _has_serious_keyword(text),
+                            }
+                        )
+
+                except httpx.HTTPError:
+                    logger.warning("OpenFDA request failed for RxCUI %s", code)
+                    continue
+
+        return warnings
 
     @staticmethod
     def _classify_severity(severity_text: str) -> str:
@@ -114,3 +213,16 @@ class DrugInteractionTool(BaseTool):
         if "moderate" in text:
             return "moderate"
         return "minor"
+
+
+def _truncate(text: str, max_length: int) -> str:
+    """Truncate text to max_length, adding ellipsis if truncated."""
+    if len(text) <= max_length:
+        return text
+    return text[:max_length] + "..."
+
+
+def _has_serious_keyword(text: str) -> bool:
+    """Check if label text contains keywords indicating serious risk."""
+    text_lower = text.lower()
+    return any(keyword in text_lower for keyword in SERIOUS_LABEL_KEYWORDS)
