@@ -1,7 +1,9 @@
 "use client";
 
-import ReactMarkdown from "react-markdown";
+import dynamic from "next/dynamic";
 import type { TriageResponse } from "@/lib/types";
+
+const ReactMarkdown = dynamic(() => import("react-markdown"), { ssr: false });
 import { ConfidenceBadge } from "./ConfidenceBadge";
 import { ClassificationTag } from "./ClassificationTag";
 import { CitationList } from "./CitationList";
