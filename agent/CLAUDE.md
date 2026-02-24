@@ -298,5 +298,5 @@ Build priority (M0 bootstrap):
 - [x] Phase 6: Tool base and FHIR tools
 - [x] Phase 7: API backend, verification, PHI module
 - [x] Phase 8: Unit tests and eval framework
-- [ ] Phase 9: End-to-end integration (M1)
+- [x] Phase 9: End-to-end integration (M1)
 - [ ] Phase 10: Live FHIR connection (M2)

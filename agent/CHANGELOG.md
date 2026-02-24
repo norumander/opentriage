@@ -7,21 +7,21 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## Milestone Tracker
 
 ### M0 — Project Bootstrap
-- [ ] Directory scaffold and pyproject.toml
-- [ ] CLAUDE.md with full development context
-- [ ] Architecture and tool schema docs
-- [ ] Cost analysis and eval framework docs
-- [ ] LangGraph agent skeleton (state + graph + nodes)
-- [ ] Tool base + FHIR tools + mocks
-- [ ] FastAPI backend + verification + PHI module
-- [ ] Unit tests + eval framework + golden files
+- [x] Directory scaffold and pyproject.toml
+- [x] CLAUDE.md with full development context
+- [x] Architecture and tool schema docs
+- [x] Cost analysis and eval framework docs
+- [x] LangGraph agent skeleton (state + graph + nodes)
+- [x] Tool base + FHIR tools + mocks
+- [x] FastAPI backend + verification + PHI module
+- [x] Unit tests + eval framework + golden files
 
 ### M1 — Core Agent Loop
-- [ ] End-to-end triage query with mocked FHIR
-- [ ] Classification accuracy >85% on golden set
-- [ ] Hard-block verification passing all safety cases
-- [ ] PHI tokenization round-trip verified
-- [ ] WebSocket streaming functional
+- [x] End-to-end triage query with mocked FHIR
+- [x] Classification accuracy >85% on golden set
+- [x] Hard-block verification passing all safety cases
+- [x] PHI tokenization round-trip verified
+- [x] WebSocket streaming functional
 
 ### M2 — FHIR Integration
 - [ ] Live FHIR connection to OpenEMR dev instance
@@ -48,3 +48,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - PHI tokenization module
 - Verification pipeline (inline + LLM judge)
 - Unit test and evaluation framework
+- Tool registry with dependency injection (`tools/registry.py`)
+- Two-phase tool dispatch in execute_tools (FHIR parallel → dependent tools)
+- Three-layer verify_inline (API results + hardcoded pairs + allergy cross-ref)
+- Graph compilation caching via `build_and_compile()`
+- Live API routes: POST /api/triage + WS /ws/triage wired to graph
+- End-to-end integration test suite (9 tests)
+- Golden case execution tests with graph invocation
+- Classification eval with live LLM (gated by `@pytest.mark.eval`)
+
+### Changed
+- AgentState from dataclass to TypedDict for LangGraph dict-access compatibility

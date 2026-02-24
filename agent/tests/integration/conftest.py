@@ -47,6 +47,22 @@ def _mock_llm_response(messages: Any, **kwargs: Any) -> AsyncMock:
     content: str
     if "classif" in system_content:
         content = "SYMPTOM"
+    elif "synthe" in system_content or "decision support" in system_content:
+        content = (
+            "## Triage Assessment\n"
+            "Patient presents with symptoms consistent with urgent evaluation.\n\n"
+            "## Key Findings\n"
+            "- Active conditions noted from EHR\n"
+            "- Current medications reviewed\n\n"
+            "## Considerations\n"
+            "- Consider evaluation for reported symptoms\n\n"
+            "## Urgency Indicator\n"
+            "Urgent — evaluation within 1 hour recommended.\n\n"
+            "## Data Sources\n"
+            "- Patient/946da617-1234-5678-9abc-def012345678\n\n"
+            "---\n"
+            "*This is decision support only. Clinical judgment should guide all actions.*"
+        )
     elif "urgency" in system_content:
         content = json.dumps(
             {
@@ -63,22 +79,6 @@ def _mock_llm_response(messages: Any, **kwargs: Any) -> AsyncMock:
                 "confidence": 0.82,
                 "flags": [],
             }
-        )
-    elif "synthe" in system_content or "triage" in system_content:
-        content = (
-            "## Triage Assessment\n"
-            "Patient presents with symptoms consistent with urgent evaluation.\n\n"
-            "## Key Findings\n"
-            "- Active conditions noted from EHR\n"
-            "- Current medications reviewed\n\n"
-            "## Considerations\n"
-            "- Consider evaluation for reported symptoms\n\n"
-            "## Urgency Indicator\n"
-            "Urgent — evaluation within 1 hour recommended.\n\n"
-            "## Data Sources\n"
-            "- Patient/946da617-1234-5678-9abc-def012345678\n\n"
-            "---\n"
-            "*This is decision support only. Clinical judgment should guide all actions.*"
         )
     else:
         content = "GENERAL"

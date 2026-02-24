@@ -10,7 +10,7 @@ from typing import ClassVar
 
 import pytest
 
-from src.agent.nodes.classify import _parse_classification
+from src.agent.nodes.classify import _parse_classification, classify
 from src.agent.state import QueryClassification
 
 
@@ -44,9 +44,18 @@ class TestTriageAccuracy:
 
         Target: >85% accuracy on the test set.
         """
-        # TODO(eval): Implement actual LLM classification calls
-        # For now, verify the test infrastructure works
-        assert len(self.CLASSIFICATION_CASES) >= 7, "Need at least 7 test cases"
+        correct = 0
+        total = len(self.CLASSIFICATION_CASES)
+
         for query, expected in self.CLASSIFICATION_CASES:
-            assert isinstance(query, str)
-            assert isinstance(expected, QueryClassification)
+            state = {"query": query}
+            result = await classify(state)
+            actual = result["classification"]
+            if actual == expected:
+                correct += 1
+
+        accuracy = correct / total
+        assert accuracy >= 0.85, (
+            f"Classification accuracy {accuracy:.0%} below 85% threshold "
+            f"({correct}/{total} correct)"
+        )
