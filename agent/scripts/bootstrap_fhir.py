@@ -33,14 +33,12 @@ DEFAULT_BASE_URL = "http://localhost:8300"
 DEFAULT_KEY_DIR = "keys"
 CLIENT_NAME = "OpenTriage Agent"
 
-# Scopes for both read and write (needed for seed data)
+# Scopes for client_credentials (system-level FHIR access)
+# client_credentials grant creates a system user context, requiring system/ prefix
 REGISTRATION_SCOPES = (
-    "openid fhirUser "
-    "system/Patient.rs system/Patient.c "
-    "system/Condition.rs system/Condition.c "
-    "system/AllergyIntolerance.rs system/AllergyIntolerance.c "
-    "system/MedicationRequest.rs system/MedicationRequest.c "
-    "system/Observation.rs system/Observation.c"
+    "openid "
+    "system/Patient.read system/Condition.read system/AllergyIntolerance.read "
+    "system/MedicationRequest.read system/Observation.read"
 )
 
 
@@ -151,7 +149,7 @@ def main() -> None:
     print("\n--- Enable client (REQUIRED) ---")
     print("Run this SQL command to enable the newly registered client:")
     print(
-        f"docker compose exec mysql mysql -u openemr -popenemr openemr -e "
+        f"docker compose exec mysql mariadb -u openemr -popenemr openemr -e "
         f'"UPDATE oauth_clients SET is_enabled=1 '
         f"WHERE client_name='{CLIENT_NAME}';\""
     )

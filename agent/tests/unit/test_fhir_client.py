@@ -97,6 +97,7 @@ class TestFhirClientJwtAuth:
             client_id="test-client",
             client_secret="secret",
             token_url=TOKEN_URL,
+            private_key_path="",
         )
         assert client.uses_jwt_auth is False
 
@@ -121,6 +122,7 @@ class TestFhirClientSimpleAuth:
             client_secret="test-secret",
             token_url=TOKEN_URL,
             verify_tls=False,
+            private_key_path="",
         )
 
         await client.get("Patient/test-uuid")
@@ -144,6 +146,7 @@ class TestFhirClientSimpleAuth:
             client_secret="bad-secret",
             token_url=TOKEN_URL,
             verify_tls=False,
+            private_key_path="",
         )
 
         with pytest.raises(FhirAuthError, match="401"):
@@ -176,6 +179,7 @@ class TestFhirClientTokenRefresh:
             client_secret="test-secret",
             token_url=TOKEN_URL,
             verify_tls=False,
+            private_key_path="",
         )
         # Pre-set an expired token so initial request goes through
         client._access_token = "expired-token"
@@ -205,6 +209,7 @@ class TestFhirClientPost:
             client_secret="test-secret",
             token_url=TOKEN_URL,
             verify_tls=False,
+            private_key_path="",
         )
 
         result = await client.post(
@@ -226,6 +231,7 @@ class TestFhirClientPost:
             client_secret="test-secret",
             token_url=TOKEN_URL,
             verify_tls=False,
+            private_key_path="",
         )
 
         await client.post("Patient", {"resourceType": "Patient"})

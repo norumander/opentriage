@@ -54,10 +54,12 @@ class TriageUrgencyTool(BaseTool):
         model = ChatAnthropic(model="claude-sonnet-4-20250514", max_tokens=300)  # type: ignore[call-arg]
         messages = [
             SystemMessage(content=URGENCY_SYSTEM_PROMPT),
-            HumanMessage(content=(
-                f"Symptoms: {urgency_input.symptoms}\n"
-                f"Patient context: {json.dumps(urgency_input.patient_context)}"
-            )),
+            HumanMessage(
+                content=(
+                    f"Symptoms: {urgency_input.symptoms}\n"
+                    f"Patient context: {json.dumps(urgency_input.patient_context)}"
+                )
+            ),
         ]
 
         response = await model.ainvoke(messages)

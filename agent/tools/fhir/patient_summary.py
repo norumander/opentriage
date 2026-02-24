@@ -8,8 +8,6 @@ FHIR queries:
 
 from __future__ import annotations
 
-from typing import Any
-
 from pydantic import Field
 
 from tools.base import BaseTool, ToolInput, ToolOutput
@@ -39,25 +37,26 @@ class PatientSummaryTool(BaseTool):
         patient = await self.fhir_client.get(f"Patient/{patient_id}")
         references.append(f"Patient/{patient_id}")
 
-        # Fetch conditions
-        condition_params: dict[str, Any] = {"patient": patient_id}
-        if not patient_input.include_inactive:
-            condition_params["clinical-status"] = "active"
-        conditions_bundle = await self.fhir_client.get("Condition", params=condition_params)
+        # Fetch conditions (filter client-side; not all FHIR servers
+        # support the clinical-status search parameter)
+        conditions_bundle = await self.fhir_client.get("Condition", params={"patient": patient_id})
 
         conditions = []
         for entry in conditions_bundle.get("entry", []):
             resource = entry.get("resource", {})
+            status = resource.get("clinicalStatus", {}).get("coding", [{}])[0].get("code", "")
+            if not patient_input.include_inactive and status not in ("active", ""):
+                continue
             code = resource.get("code", {}).get("coding", [{}])[0]
-            conditions.append({
-                "code": code.get("code", ""),
-                "display": code.get("display", ""),
-                "status": resource.get("clinicalStatus", {})
-                .get("coding", [{}])[0]
-                .get("code", ""),
-                "onset_date": resource.get("onsetDateTime"),
-                "fhir_id": resource.get("id", ""),
-            })
+            conditions.append(
+                {
+                    "code": code.get("code", ""),
+                    "display": code.get("display", ""),
+                    "status": status,
+                    "onset_date": resource.get("onsetDateTime"),
+                    "fhir_id": resource.get("id", ""),
+                }
+            )
             references.append(f"Condition/{resource.get('id', '')}")
 
         # Fetch allergies
@@ -75,15 +74,17 @@ class PatientSummaryTool(BaseTool):
                 if manifestations:
                     reaction_display = manifestations[0].get("coding", [{}])[0].get("display", "")
 
-            allergies.append({
-                "substance": resource.get("code", {}).get("coding", [{}])[0].get("display", ""),
-                "reaction": reaction_display or None,
-                "severity": resource.get("criticality", "unable-to-assess"),
-                "status": resource.get("clinicalStatus", {})
-                .get("coding", [{}])[0]
-                .get("code", "active"),
-                "fhir_id": resource.get("id", ""),
-            })
+            allergies.append(
+                {
+                    "substance": resource.get("code", {}).get("coding", [{}])[0].get("display", ""),
+                    "reaction": reaction_display or None,
+                    "severity": resource.get("criticality", "unable-to-assess"),
+                    "status": resource.get("clinicalStatus", {})
+                    .get("coding", [{}])[0]
+                    .get("code", "active"),
+                    "fhir_id": resource.get("id", ""),
+                }
+            )
             references.append(f"AllergyIntolerance/{resource.get('id', '')}")
 
         # Build demographics

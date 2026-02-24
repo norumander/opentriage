@@ -26,15 +26,19 @@ async def detect_hallucination(
     """
     model = ChatAnthropic(model="claude-sonnet-4-20250514", max_tokens=300)  # type: ignore[call-arg]
     messages = [
-        SystemMessage(content=(
-            "You are a fact-checker. Compare the response against the tool results. "
-            "Identify any claims in the response that are NOT supported by the data. "
-            "Respond with JSON: {\"hallucinations\": [{\"claim\": str, \"reason\": str}]}"
-        )),
-        HumanMessage(content=(
-            f"Response to check:\n{response_text}\n\n"
-            f"Source data:\n{json.dumps(tool_results, default=str)}"
-        )),
+        SystemMessage(
+            content=(
+                "You are a fact-checker. Compare the response against the tool results. "
+                "Identify any claims in the response that are NOT supported by the data. "
+                'Respond with JSON: {"hallucinations": [{"claim": str, "reason": str}]}'
+            )
+        ),
+        HumanMessage(
+            content=(
+                f"Response to check:\n{response_text}\n\n"
+                f"Source data:\n{json.dumps(tool_results, default=str)}"
+            )
+        ),
     ]
 
     result = await model.ainvoke(messages)
@@ -55,15 +59,16 @@ async def score_confidence(
     """
     model = ChatAnthropic(model="claude-sonnet-4-20250514", max_tokens=100)  # type: ignore[call-arg]
     messages = [
-        SystemMessage(content=(
-            "Score confidence in providing a triage assessment (0.0-1.0). "
-            "Consider: data completeness, source reliability, query clarity. "
-            "Respond with ONLY a JSON object: {\"confidence\": 0.X, \"reason\": \"...\"}"
-        )),
-        HumanMessage(content=(
-            f"Query: {query}\n"
-            f"Available data: {json.dumps(tool_results, default=str)}"
-        )),
+        SystemMessage(
+            content=(
+                "Score confidence in providing a triage assessment (0.0-1.0). "
+                "Consider: data completeness, source reliability, query clarity. "
+                'Respond with ONLY a JSON object: {"confidence": 0.X, "reason": "..."}'
+            )
+        ),
+        HumanMessage(
+            content=(f"Query: {query}\nAvailable data: {json.dumps(tool_results, default=str)}")
+        ),
     ]
 
     result = await model.ainvoke(messages)
@@ -86,7 +91,9 @@ def check_source_attribution(
 
     if not available_references:
         if len(response_text) > 100:
-            unattributed.append("Response contains clinical content but no source references available")
+            unattributed.append(
+                "Response contains clinical content but no source references available"
+            )
         return unattributed
 
     # Check if any FHIR references are mentioned in the response

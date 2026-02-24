@@ -3,8 +3,8 @@
 These tests require:
   - OpenEMR Docker instance running
   - FHIR client registered and enabled (bootstrap_fhir.py)
-  - Test data seeded (seed_test_data.py)
-  - .env configured with FHIR_CLIENT_ID and FHIR_PRIVATE_KEY_PATH
+  - Test data seeded (SQL or seed script)
+  - .env configured with FHIR_CLIENT_ID, FHIR_PRIVATE_KEY_PATH, TEST_PATIENT_ID
 """
 
 from __future__ import annotations
@@ -15,14 +15,18 @@ from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
+from dotenv import load_dotenv
 
 from tools.fhir.client import FhirClient
 from tools.registry import configure_tools, reset_registry
 
+# Load .env for live tests (FHIR credentials, TEST_PATIENT_ID, etc.)
+load_dotenv()
+
 
 def _fhir_reachable() -> bool:
     """Check if the FHIR server is reachable."""
-    base_url = os.getenv("FHIR_BASE_URL", "http://localhost:8300/apis/default/fhir")
+    base_url = os.getenv("FHIR_BASE_URL", "https://localhost:9300/apis/default/fhir")
     try:
         response = httpx.get(f"{base_url}/metadata", timeout=5.0, verify=False)
         return response.status_code == 200

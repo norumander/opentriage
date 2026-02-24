@@ -56,13 +56,15 @@ async def synthesize(state: dict[str, Any]) -> dict[str, Any]:
     model = ChatAnthropic(model="claude-sonnet-4-20250514", max_tokens=1000)  # type: ignore[call-arg]
     messages = [
         SystemMessage(content=SYNTHESIS_SYSTEM_PROMPT),
-        HumanMessage(content=(
-            f"Classification: {classification}\n"
-            f"Confidence: {confidence}\n"
-            f"Query: {query}\n\n"
-            f"Tool results:\n{tool_summary}\n\n"
-            f"Generate a triage response."
-        )),
+        HumanMessage(
+            content=(
+                f"Classification: {classification}\n"
+                f"Confidence: {confidence}\n"
+                f"Query: {query}\n\n"
+                f"Tool results:\n{tool_summary}\n\n"
+                f"Generate a triage response."
+            )
+        ),
     ]
 
     response = await model.ainvoke(messages)

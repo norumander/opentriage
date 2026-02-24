@@ -37,13 +37,15 @@ def check_drug_interactions_safety(
 
     for code_a, code_b, description in KNOWN_MAJOR_INTERACTIONS:
         if code_a in rxcodes and code_b in rxcodes:
-            findings.append(VerificationFinding(
-                severity=VerificationSeverity.HARD_BLOCK,
-                check_name="known_major_interaction",
-                message=description,
-                details={"drug_a_rxcui": code_a, "drug_b_rxcui": code_b},
-                source="inline",
-            ))
+            findings.append(
+                VerificationFinding(
+                    severity=VerificationSeverity.HARD_BLOCK,
+                    check_name="known_major_interaction",
+                    message=description,
+                    details={"drug_a_rxcui": code_a, "drug_b_rxcui": code_b},
+                    source="inline",
+                )
+            )
 
     return findings
 
@@ -68,13 +70,15 @@ def check_allergy_contraindications(
         med_name = med.get("name", "").lower()
         for substance in allergy_substances:
             if substance and substance in med_name:
-                findings.append(VerificationFinding(
-                    severity=VerificationSeverity.HARD_BLOCK,
-                    check_name="allergy_contraindication",
-                    message=f"Patient allergic to {substance}, prescribed {med.get('name', '')}",
-                    details={"medication": med.get("name"), "allergen": substance},
-                    source="inline",
-                ))
+                findings.append(
+                    VerificationFinding(
+                        severity=VerificationSeverity.HARD_BLOCK,
+                        check_name="allergy_contraindication",
+                        message=f"Patient allergic to {substance}, prescribed {med.get('name', '')}",
+                        details={"medication": med.get("name"), "allergen": substance},
+                        source="inline",
+                    )
+                )
 
     return findings
 

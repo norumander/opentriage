@@ -53,17 +53,19 @@ class MedicationsTool(BaseTool):
                 frequency = timing.get("text", "")
                 route = first_dosage.get("route", {}).get("coding", [{}])[0].get("display", "")
 
-            medications.append({
-                "name": med_code.get("display", ""),
-                "rxnorm_code": med_code.get("code"),
-                "dosage": dosage,
-                "frequency": frequency,
-                "route": route,
-                "status": resource.get("status", ""),
-                "prescriber": resource.get("requester", {}).get("display"),
-                "date_written": resource.get("authoredOn"),
-                "fhir_id": resource.get("id", ""),
-            })
+            medications.append(
+                {
+                    "name": med_code.get("display", ""),
+                    "rxnorm_code": med_code.get("code"),
+                    "dosage": dosage,
+                    "frequency": frequency,
+                    "route": route,
+                    "status": resource.get("status", ""),
+                    "prescriber": resource.get("requester", {}).get("display"),
+                    "date_written": resource.get("authoredOn"),
+                    "fhir_id": resource.get("id", ""),
+                }
+            )
             references.append(f"MedicationRequest/{resource.get('id', '')}")
 
         return ToolOutput(

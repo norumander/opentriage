@@ -61,14 +61,16 @@ class VitalsTool(BaseTool):
             vital_name = VITAL_LOINC_MAP.get(code, code)
             value = resource.get("valueQuantity", {}).get("value")
 
-            vitals.append({
-                "date": resource.get("effectiveDateTime", ""),
-                "name": vital_name,
-                "value": value,
-                "unit": resource.get("valueQuantity", {}).get("unit", ""),
-                "loinc_code": code,
-                "fhir_id": resource.get("id", ""),
-            })
+            vitals.append(
+                {
+                    "date": resource.get("effectiveDateTime", ""),
+                    "name": vital_name,
+                    "value": value,
+                    "unit": resource.get("valueQuantity", {}).get("unit", ""),
+                    "loinc_code": code,
+                    "fhir_id": resource.get("id", ""),
+                }
+            )
             references.append(f"Observation/{resource.get('id', '')}")
 
         return ToolOutput(

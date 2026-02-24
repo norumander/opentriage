@@ -17,18 +17,12 @@ import httpx
 
 logger = logging.getLogger(__name__)
 
-# Scopes for SMART Backend Services (system-level access)
+# Scopes for SMART Backend Services (client_credentials = system user context)
+# OpenEMR requires system/ prefix for client_credentials grant
 SMART_SCOPES = (
-    "openid fhirUser "
-    "system/Patient.rs system/Condition.rs system/AllergyIntolerance.rs "
-    "system/MedicationRequest.rs system/Observation.rs"
-)
-
-# Extended scopes for seed scripts that need write access
-SMART_SCOPES_WRITE = (
-    SMART_SCOPES + " "
-    "system/Patient.c system/Condition.c system/AllergyIntolerance.c "
-    "system/MedicationRequest.c system/Observation.c"
+    "openid "
+    "system/Patient.read system/Condition.read system/AllergyIntolerance.read "
+    "system/MedicationRequest.read system/Observation.read"
 )
 
 
@@ -67,7 +61,11 @@ class FhirClient:
         verify_env = os.getenv("FHIR_VERIFY_TLS", "true")
         self.verify_tls = verify_tls if verify_tls is not None else (verify_env.lower() != "false")
 
-        key_path = private_key_path or os.getenv("FHIR_PRIVATE_KEY_PATH", "")
+        key_path = (
+            private_key_path
+            if private_key_path is not None
+            else os.getenv("FHIR_PRIVATE_KEY_PATH", "")
+        )
         self._private_key_pem: bytes | None = None
         if key_path:
             path = Path(key_path)
