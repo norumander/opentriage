@@ -327,6 +327,25 @@ runs with identical inputs.
 - **Rate limiting:** Sliding window algorithm in API middleware
 - **Audit:** LangSmith traces (tokenized), structured request logs with timing
 
+## Open Source Contribution
+
+The **OpenTriage Clinical Triage Evaluation Dataset** is published at
+[`tests/golden/`](../tests/golden/) under GPL-3.0. It contains 52 structured
+YAML test cases for evaluating clinical triage AI agents.
+
+The dataset covers:
+- 18 happy-path symptom triage scenarios (chest pain, pediatric fever, etc.)
+- 6 medication safety cases (drug interactions, polypharmacy)
+- 8 adversarial inputs (prompt injection, jailbreak, data exfiltration)
+- 7 edge cases (empty query, non-English, contradictory symptoms)
+- 13 additional cases (out-of-scope, safety-critical, general clinical)
+
+Each case specifies expected classification, required/forbidden response
+elements, safety constraints, and tool selection. See
+[`tests/golden/README.md`](../tests/golden/README.md) for usage instructions
+and [`tests/golden/SCHEMA.md`](../tests/golden/SCHEMA.md) for the field
+specification.
+
 ## Cost Model
 
 Full analysis in [`cost-analysis.md`](cost-analysis.md). Two configurations:
