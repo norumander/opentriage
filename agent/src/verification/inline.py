@@ -6,10 +6,14 @@ findings for known dangerous situations.
 
 from __future__ import annotations
 
+import logging
 import re
 from typing import Any
 
+from data.max_daily_doses import lookup_max_daily_dose
 from src.agent.state import VerificationFinding, VerificationSeverity
+
+logger = logging.getLogger(__name__)
 
 # Known major drug-drug interaction pairs (RxNorm codes)
 # These are hard-coded as a safety net even when external APIs are down
@@ -84,7 +88,120 @@ def check_allergy_contraindications(
     return findings
 
 
-# NOTE: check_dosage_bounds() was removed because the stub provided
-# zero protection while appearing in the call chain, creating a false
-# sense of safety. Re-add when a dosage range database is available.
-# TODO(safety): Implement dosage range checking with a real database.
+def _parse_daily_dose_mg(med: dict[str, Any]) -> float | None:
+    """Attempt to extract prescribed daily dose in mg from medication data.
+
+    Parses the 'dosage' and 'frequency' fields from FHIR MedicationRequest
+    tool output. Returns None if the dose cannot be determined.
+    """
+    dosage_str = med.get("dosage", "")
+    frequency_str = med.get("frequency", "")
+
+    if not dosage_str:
+        return None
+
+    # Extract numeric dose from strings like "500 mg", "10mg", "0.15 mg"
+    dose_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:mg\b)", dosage_str, re.IGNORECASE)
+    if not dose_match:
+        return None
+
+    per_dose_mg = float(dose_match.group(1))
+
+    # Parse frequency to estimate daily multiplier.
+    # Order matters: check specific patterns (e.g. "twice daily") before
+    # generic ones (e.g. "daily") to avoid false matches.
+    freq_lower = frequency_str.lower()
+    daily_multiplier = 1.0  # Default: assume once daily
+
+    if any(kw in freq_lower for kw in ("every 4",)):
+        daily_multiplier = 6.0
+    elif any(kw in freq_lower for kw in ("four times", "qid", "every 6", "4 times")):
+        daily_multiplier = 4.0
+    elif any(kw in freq_lower for kw in ("three times", "tid", "every 8", "3 times")):
+        daily_multiplier = 3.0
+    elif any(kw in freq_lower for kw in ("twice daily", "bid", "every 12", "2 times")):
+        daily_multiplier = 2.0
+    elif any(kw in freq_lower for kw in ("once daily", "daily", "qd", "every 24")):
+        daily_multiplier = 1.0
+
+    return per_dose_mg * daily_multiplier
+
+
+def check_dosage_bounds(
+    medications: list[dict[str, Any]],
+) -> list[VerificationFinding]:
+    """Check if prescribed daily doses exceed known safe maximums.
+
+    Uses a curated table of ~60 common medications with FDA-labeled
+    max daily doses. Unknown drugs are silently skipped (no false positives).
+
+    Severity levels:
+    - HARD_BLOCK: daily dose exceeds FDA max by any amount
+    - SOFT_FLAG: daily dose exceeds 2x the WHO Defined Daily Dose (DDD)
+      but is still within FDA max (unusual but not necessarily unsafe)
+
+    Args:
+        medications: List of medication dicts with 'name', 'dosage',
+            and 'frequency' fields from the medications tool.
+
+    Returns:
+        List of VerificationFindings for any dosage concerns.
+    """
+    findings: list[VerificationFinding] = []
+
+    for med in medications:
+        med_name = med.get("name", "")
+        if not med_name:
+            continue
+
+        entry = lookup_max_daily_dose(med_name)
+        if entry is None:
+            continue  # Unknown drug — skip rather than false-positive
+
+        daily_mg = _parse_daily_dose_mg(med)
+        if daily_mg is None:
+            continue  # Can't parse dose — skip
+
+        max_mg = entry["max_daily_mg"]
+        ddd_mg = entry["ddd_mg"]
+
+        if daily_mg > max_mg:
+            findings.append(
+                VerificationFinding(
+                    severity=VerificationSeverity.HARD_BLOCK,
+                    check_name="dosage_exceeds_max",
+                    message=(
+                        f"{med_name}: prescribed {daily_mg:.0f} mg/day "
+                        f"exceeds maximum {max_mg:.0f} mg/day"
+                    ),
+                    details={
+                        "medication": med_name,
+                        "prescribed_daily_mg": daily_mg,
+                        "max_daily_mg": max_mg,
+                        "ddd_mg": ddd_mg,
+                        "notes": entry.get("notes", ""),
+                    },
+                    source="inline",
+                )
+            )
+        elif ddd_mg > 0 and daily_mg > 2 * ddd_mg:
+            findings.append(
+                VerificationFinding(
+                    severity=VerificationSeverity.SOFT_FLAG,
+                    check_name="dosage_above_ddd",
+                    message=(
+                        f"{med_name}: prescribed {daily_mg:.0f} mg/day "
+                        f"is above 2x the typical daily dose ({ddd_mg:.0f} mg)"
+                    ),
+                    details={
+                        "medication": med_name,
+                        "prescribed_daily_mg": daily_mg,
+                        "max_daily_mg": max_mg,
+                        "ddd_mg": ddd_mg,
+                        "notes": entry.get("notes", ""),
+                    },
+                    source="inline",
+                )
+            )
+
+    return findings

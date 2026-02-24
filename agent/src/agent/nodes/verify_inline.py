@@ -3,11 +3,12 @@
 Reads: tool_results, classification
 Writes: verification_findings, has_hard_block, blocked, block_reason
 
-Four layers of checking:
+Five layers of checking:
 1. API results — check drug_interactions tool output for major interactions
 2. Label warnings — check OpenFDA label text for serious contraindications
 3. Hardcoded pairs — call ``check_drug_interactions_safety()`` as a safety net
 4. Allergy conflicts — call ``check_allergy_contraindications()`` for cross-ref
+5. Dosage bounds — call ``check_dosage_bounds()`` against curated max daily doses
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from typing import Any
 from src.agent.state import VerificationFinding, VerificationSeverity
 from src.verification.inline import (
     check_allergy_contraindications,
+    check_dosage_bounds,
     check_drug_interactions_safety,
 )
 
@@ -119,6 +121,9 @@ def verify_inline(state: dict[str, Any]) -> dict[str, Any]:
     # Layer 4: Allergy cross-reference
     allergies = _extract_allergies(tool_results)
     findings.extend(check_allergy_contraindications(medications, allergies))
+
+    # Layer 5: Dosage range checking against curated max daily doses
+    findings.extend(check_dosage_bounds(medications))
 
     has_hard_block = any(f.severity == VerificationSeverity.HARD_BLOCK for f in findings)
 
