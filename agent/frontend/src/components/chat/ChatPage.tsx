@@ -3,7 +3,9 @@
 import { useCallback } from "react";
 import { useChat } from "@/hooks/useChat";
 import { useTriage } from "@/hooks/useTriage";
+import { useWebSocket } from "@/hooks/useWebSocket";
 import { Disclaimer } from "@/components/shared/Disclaimer";
+import { ConnectionStatus } from "@/components/shared/ConnectionStatus";
 import { PatientIdInput } from "@/components/patient/PatientIdInput";
 import { ChatMessageList } from "./ChatMessageList";
 import { ChatInput } from "./ChatInput";
@@ -11,11 +13,24 @@ import { ChatInput } from "./ChatInput";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function ChatPage() {
-  const { state, setPatientId, addUserMessage, addAgentMessage, setAgentResponse, setError } =
-    useChat();
+  const {
+    state,
+    setPatientId,
+    addUserMessage,
+    addAgentMessage,
+    setAgentResponse,
+    setNodeStatus,
+    setError,
+  } = useChat();
 
-  const { sendQuery } = useTriage({
+  const { sendQuery: sendHttp } = useTriage({
     onResponse: setAgentResponse,
+    onError: setError,
+  });
+
+  const { wsState, sendQuery: sendWs } = useWebSocket({
+    onNodeUpdate: setNodeStatus,
+    onComplete: setAgentResponse,
     onError: setError,
   });
 
@@ -26,9 +41,15 @@ export function ChatPage() {
       addUserMessage(content);
       const agentId = `agent-${Date.now()}`;
       addAgentMessage(agentId);
-      sendQuery(agentId, content, state.patientId);
+
+      // Prefer WebSocket streaming; fall back to HTTP POST
+      if (wsState === "connected" || wsState === "disconnected") {
+        sendWs(agentId, content, state.patientId);
+      } else {
+        sendHttp(agentId, content, state.patientId);
+      }
     },
-    [state.patientId, addUserMessage, addAgentMessage, sendQuery],
+    [state.patientId, addUserMessage, addAgentMessage, sendWs, sendHttp, wsState],
   );
 
   const hasValidPatient = UUID_PATTERN.test(state.patientId);
@@ -36,7 +57,14 @@ export function ChatPage() {
   return (
     <div className="flex h-screen flex-col bg-slate-50">
       <Disclaimer />
-      <PatientIdInput value={state.patientId} onChange={setPatientId} disabled={state.isLoading} />
+      <div className="flex items-center justify-between border-b border-slate-200">
+        <PatientIdInput
+          value={state.patientId}
+          onChange={setPatientId}
+          disabled={state.isLoading}
+        />
+        <ConnectionStatus state={wsState} />
+      </div>
       <ChatMessageList messages={state.messages} />
       <ChatInput
         onSend={handleSend}

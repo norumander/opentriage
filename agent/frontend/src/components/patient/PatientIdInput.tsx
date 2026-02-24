@@ -27,7 +27,7 @@ export function PatientIdInput({ value, onChange, disabled }: PatientIdInputProp
   }, []);
 
   return (
-    <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">
+    <div className="flex flex-1 items-center gap-3 px-4 py-3">
       <label htmlFor="patient-id" className="text-sm font-medium whitespace-nowrap text-slate-700">
         Patient ID
       </label>
