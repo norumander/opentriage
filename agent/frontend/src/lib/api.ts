@@ -1,0 +1,59 @@
+/**
+ * HTTP client for the OpenTriage backend API.
+ *
+ * Wraps fetch with typed request/response handling and error mapping.
+ */
+
+import type { ErrorResponse, HealthResponse, TriageRequest, TriageResponse } from "./types";
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+
+/** Error thrown when the API returns a non-OK response. */
+export class ApiError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly body: ErrorResponse,
+  ) {
+    super(body.error);
+    this.name = "ApiError";
+  }
+}
+
+async function handleResponse<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    let body: ErrorResponse;
+    try {
+      body = (await response.json()) as ErrorResponse;
+    } catch {
+      body = { error: `HTTP ${response.status}: ${response.statusText}` };
+    }
+    throw new ApiError(response.status, body);
+  }
+  return response.json() as Promise<T>;
+}
+
+/** POST /api/triage — run a synchronous triage query. */
+export async function postTriage(request: TriageRequest): Promise<TriageResponse> {
+  const response = await fetch(`${API_BASE}/api/triage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+  });
+  return handleResponse<TriageResponse>(response);
+}
+
+/** GET /health — check backend health. */
+export async function healthCheck(): Promise<HealthResponse> {
+  const response = await fetch(`${API_BASE}/health`);
+  return handleResponse<HealthResponse>(response);
+}
+
+/** Returns the configured API base URL. */
+export function getApiBaseUrl(): string {
+  return API_BASE;
+}
+
+/** Returns the configured WebSocket base URL. */
+export function getWsBaseUrl(): string {
+  return process.env.NEXT_PUBLIC_WS_URL ?? "ws://localhost:8080";
+}
