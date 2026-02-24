@@ -88,6 +88,7 @@ asyncio_mode = "auto"
 markers = [
     "eval: LLM evaluation tests (require API keys)",
     "golden: golden file regression tests",
+    "integration: end-to-end integration tests with mocked LLM/FHIR",
     "slow: tests that take >10s to run",
 ]
 filterwarnings = [

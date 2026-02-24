@@ -66,7 +66,7 @@ def sample_agent_state() -> AgentState:
         query="Patient Jane TestPatient reports chest pain and shortness of breath",
         patient_id=SAMPLE_PATIENT_ID,
         classification=QueryClassification.SYMPTOM,
-    )
+    )  # type: ignore[typeddict-item]
 
 
 @pytest.fixture

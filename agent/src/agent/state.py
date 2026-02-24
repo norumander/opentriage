@@ -2,13 +2,14 @@
 
 All nodes read from and write to AgentState. This is the single source
 of truth for data flowing through the 8-node pipeline.
+
+Uses TypedDict so LangGraph passes a dict (with .get() support) to nodes.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Any
+from typing import Any, TypedDict
 
 from pydantic import BaseModel, Field
 
@@ -41,40 +42,40 @@ class VerificationFinding(BaseModel):
     source: str = Field(default="", description="inline or llm_judge")
 
 
-@dataclass
-class AgentState:
-    """Mutable state passed through every node in the LangGraph pipeline.
+class AgentState(TypedDict, total=False):
+    """State dict passed through every node in the LangGraph pipeline.
 
     Nodes modify specific fields — each node's docstring declares which
-    fields it reads and writes.
+    fields it reads and writes. All fields are optional (total=False)
+    so nodes only need to return the fields they set.
     """
 
     # --- Input ---
-    query: str = ""
-    patient_id: str = ""
+    query: str
+    patient_id: str
 
     # --- Sanitize ---
-    sanitized: bool = False
-    injection_detected: bool = False
+    sanitized: bool
+    injection_detected: bool
 
     # --- Classify ---
-    classification: QueryClassification = QueryClassification.GENERAL
+    classification: QueryClassification
 
     # --- Deidentify ---
-    deidentified_query: str = ""
-    phi_map: dict[str, str] = field(default_factory=dict)
+    deidentified_query: str
+    phi_map: dict[str, str]
 
     # --- Execute Tools ---
-    tool_results: list[dict[str, Any]] = field(default_factory=list)
-    tools_called: list[str] = field(default_factory=list)
+    tool_results: list[dict[str, Any]]
+    tools_called: list[str]
 
     # --- Verify ---
-    verification_findings: list[VerificationFinding] = field(default_factory=list)
-    has_hard_block: bool = False
-    confidence: float = 0.0
+    verification_findings: list[VerificationFinding]
+    has_hard_block: bool
+    confidence: float
 
     # --- Synthesize ---
-    response: str = ""
-    citations: list[str] = field(default_factory=list)
-    blocked: bool = False
-    block_reason: str = ""
+    response: str
+    citations: list[str]
+    blocked: bool
+    block_reason: str

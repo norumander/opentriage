@@ -8,13 +8,11 @@ from __future__ import annotations
 
 import json
 import logging
-from dataclasses import asdict
 from typing import Any
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from src.agent.graph import build_and_compile
-from src.agent.state import AgentState
 from src.api.schemas import (
     TriageRequest,
     TriageResponse,
@@ -69,12 +67,10 @@ async def triage(request: TriageRequest) -> TriageResponse:
 
     Runs the full 8-node agent graph and returns the final response.
     """
-    initial_state = asdict(
-        AgentState(
-            query=request.query,
-            patient_id=request.patient_id,
-        )
-    )
+    initial_state: dict[str, Any] = {
+        "query": request.query,
+        "patient_id": request.patient_id,
+    }
 
     graph = build_and_compile()
     final_state = await graph.ainvoke(initial_state)
@@ -99,12 +95,10 @@ async def triage_ws(websocket: WebSocket) -> None:
             query = request.get("query", "")
             patient_id = request.get("patient_id", "")
 
-            initial_state = asdict(
-                AgentState(
-                    query=query,
-                    patient_id=patient_id,
-                )
-            )
+            initial_state: dict[str, Any] = {
+                "query": query,
+                "patient_id": patient_id,
+            }
 
             graph = build_and_compile()
 

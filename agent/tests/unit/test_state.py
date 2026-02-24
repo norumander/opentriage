@@ -11,31 +11,27 @@ from src.agent.state import (
 
 
 class TestAgentState:
-    """Test AgentState dataclass behavior."""
+    """Test AgentState TypedDict behavior."""
 
-    def test_default_state_has_empty_fields(self) -> None:
-        state = AgentState()
-        assert state.query == ""
-        assert state.patient_id == ""
-        assert state.sanitized is False
-        assert state.injection_detected is False
-        assert state.classification == QueryClassification.GENERAL
-        assert state.tool_results == []
-        assert state.verification_findings == []
-        assert state.confidence == 0.0
-        assert state.blocked is False
+    def test_empty_state_is_valid(self) -> None:
+        state: AgentState = {}  # type: ignore[typeddict-item]
+        assert isinstance(state, dict)
 
     def test_state_with_query_and_patient(self) -> None:
         state = AgentState(query="chest pain", patient_id="abc-123")
-        assert state.query == "chest pain"
-        assert state.patient_id == "abc-123"
+        assert state["query"] == "chest pain"
+        assert state["patient_id"] == "abc-123"
 
-    def test_mutable_lists_are_independent(self) -> None:
-        """Each state instance should have its own list instances."""
-        state_a = AgentState()
-        state_b = AgentState()
-        state_a.tool_results.append({"tool": "test"})
-        assert len(state_b.tool_results) == 0
+    def test_state_get_with_defaults(self) -> None:
+        state: AgentState = {}  # type: ignore[typeddict-item]
+        assert state.get("query", "") == ""
+        assert state.get("blocked", False) is False
+        assert state.get("tool_results", []) == []
+
+    def test_state_supports_dict_operations(self) -> None:
+        state = AgentState(query="test", patient_id="123")
+        assert "query" in state
+        assert state.get("classification") is None
 
     def test_classification_enum_values(self) -> None:
         assert QueryClassification.SYMPTOM == "SYMPTOM"
