@@ -148,7 +148,7 @@ Each case must include: input query, expected tool calls, expected output, pass/
 
 ### Submission Deliverables Checklist
 
-- [x] GitHub Repository — `fork/master` on `norumander/openemr`
+- [x] GitHub Repository — `norumander/opentriage` (private)
 - [x] Setup guide + architecture overview — `CLAUDE.md` + `docs/architecture.md`
 - [x] Pre-Search Document — `docs/presearch.md`
 - [x] **Deployed Application** — https://frontend-eta-virid-88.vercel.app

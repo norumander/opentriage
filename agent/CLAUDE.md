@@ -238,11 +238,9 @@ See `docs/openemr-fhir-reference.md` for complete endpoint reference.
 - **Every feature or fix gets its own branch.** Never commit directly to master.
 - Branch from `master` at the start of each task: `git checkout -b feat/description`
 - Naming: `feat/`, `fix/`, `refactor/`, `test/`, `docs/` prefixes
-- Push to the `fork` remote: `git push fork <branch-name>`
 - **Prompt the user to merge** when a feature branch is complete and all checks
-  pass (ruff, mypy, pytest). Suggest the merge command or PR creation.
-- After merge, delete the feature branch **both locally and on the `fork` remote**,
-  then return to `master`.
+  pass (ruff, mypy, pytest). Suggest the merge command.
+- After merge, delete the feature branch locally and return to `master`.
 
 ### Commit Convention
 - Follow [Conventional Commits](https://www.conventionalcommits.org/)
