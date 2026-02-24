@@ -8,14 +8,59 @@ from __future__ import annotations
 
 import json
 import logging
+from dataclasses import asdict
+from typing import Any
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
+from src.agent.graph import build_and_compile
 from src.agent.state import AgentState
-from src.api.schemas import TriageRequest, TriageResponse
+from src.api.schemas import (
+    TriageRequest,
+    TriageResponse,
+    VerificationFindingResponse,
+    WebSocketMessage,
+)
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
+
+
+def _serialize_state_value(value: Any) -> Any:
+    """Convert non-JSON-serializable state values."""
+    if hasattr(value, "value"):
+        return value.value
+    if hasattr(value, "model_dump"):
+        return value.model_dump()
+    return value
+
+
+def _state_to_response(state: dict[str, Any]) -> TriageResponse:
+    """Map final graph state to API response model."""
+    findings = state.get("verification_findings", [])
+    finding_responses = []
+    for f in findings:
+        d = f.model_dump() if hasattr(f, "model_dump") else f if isinstance(f, dict) else {}
+        finding_responses.append(
+            VerificationFindingResponse(
+                severity=str(d.get("severity", "")),
+                check_name=str(d.get("check_name", "")),
+                message=str(d.get("message", "")),
+            )
+        )
+
+    classification = state.get("classification", "GENERAL")
+    if hasattr(classification, "value"):
+        classification = classification.value
+
+    return TriageResponse(
+        response=state.get("response", ""),
+        citations=state.get("citations", []),
+        classification=str(classification),
+        confidence=float(state.get("confidence", 0.0)),
+        blocked=bool(state.get("blocked", False)),
+        verification_findings=finding_responses,
+    )
 
 
 @router.post("/api/triage", response_model=TriageResponse)
@@ -24,18 +69,17 @@ async def triage(request: TriageRequest) -> TriageResponse:
 
     Runs the full 8-node agent graph and returns the final response.
     """
-    # TODO(feat): Wire up actual graph execution
-    # For now, return a placeholder that demonstrates the response shape
-    _ = AgentState(query=request.query, patient_id=request.patient_id)
-
-    return TriageResponse(
-        response="Triage processing not yet implemented. Graph execution pending.",
-        citations=[],
-        classification="GENERAL",
-        confidence=0.0,
-        blocked=False,
-        verification_findings=[],
+    initial_state = asdict(
+        AgentState(
+            query=request.query,
+            patient_id=request.patient_id,
+        )
     )
+
+    graph = build_and_compile()
+    final_state = await graph.ainvoke(initial_state)
+
+    return _state_to_response(final_state)
 
 
 @router.websocket("/ws/triage")
@@ -52,28 +96,44 @@ async def triage_ws(websocket: WebSocket) -> None:
             data = await websocket.receive_text()
             request = json.loads(data)
 
-            _query = request.get("query", "")  # TODO(feat): use in graph execution
-            _patient_id = request.get("patient_id", "")  # TODO(feat): use in graph execution
+            query = request.get("query", "")
+            patient_id = request.get("patient_id", "")
 
-            # TODO(feat): Wire up streaming graph execution
-            # Send progress updates per node
-            await websocket.send_json({
-                "node": "sanitize",
-                "status": "complete",
-                "data": {"injection_detected": False},
-            })
+            initial_state = asdict(
+                AgentState(
+                    query=query,
+                    patient_id=patient_id,
+                )
+            )
 
-            await websocket.send_json({
-                "node": "complete",
-                "status": "complete",
-                "data": {
-                    "response": "Streaming triage not yet implemented.",
-                    "citations": [],
-                },
-            })
+            graph = build_and_compile()
+
+            async for event in graph.astream(initial_state, stream_mode="updates"):
+                for node_name, node_output in event.items():
+                    serialized = _serialize_node_output(node_output)
+                    msg = WebSocketMessage(
+                        node=node_name,
+                        status="complete",
+                        data=serialized,
+                    )
+                    await websocket.send_json(msg.model_dump())
+
+            # Send terminal message
+            await websocket.send_json(
+                WebSocketMessage(node="complete", status="complete", data={}).model_dump()
+            )
 
     except WebSocketDisconnect:
         logger.info("WebSocket client disconnected")
     except Exception:
         logger.exception("WebSocket error")
         await websocket.close(code=1011)
+
+
+def _serialize_node_output(output: Any) -> dict[str, Any]:
+    """Convert node output to JSON-serializable dict."""
+    if isinstance(output, dict):
+        return {k: _serialize_state_value(v) for k, v in output.items()}
+    if hasattr(output, "model_dump"):
+        return dict(output.model_dump())
+    return {"raw": str(output)}

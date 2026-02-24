@@ -91,3 +91,25 @@ def build_graph() -> StateGraph:  # type: ignore[type-arg]
     graph.add_edge("synthesize", END)
 
     return graph
+
+
+# Cache the compiled graph to avoid recompilation on every request
+_compiled_graph: Any = None
+
+
+def build_and_compile() -> Any:
+    """Build the graph and compile it, caching the result.
+
+    Returns a LangGraph ``CompiledGraph`` that supports ``.ainvoke()``
+    and ``.astream()``.
+    """
+    global _compiled_graph
+    if _compiled_graph is None:
+        _compiled_graph = build_graph().compile()
+    return _compiled_graph
+
+
+def reset_compiled_graph() -> None:
+    """Clear the cached compiled graph (used in tests)."""
+    global _compiled_graph
+    _compiled_graph = None
