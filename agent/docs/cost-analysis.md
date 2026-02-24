@@ -86,6 +86,7 @@ Track actual costs here as development progresses.
 | | **M4 total** | | **~70** | **~35,000** | **~3,500,000** | **~17,000** | **~$7.00** | **6 branches, Opus 4.6** |
 | 2026-02-24 | Eval expansion | test/expand-golden-cases-50 | ~15 | ~5,000 | ~100,000 | ~8,000 | ~$2.00 | 30 new golden cases (22→52) |
 | 2026-02-24 | Course-correct | feat/presearch-course-correct | ~30 | ~15,000 | ~2,000,000 | ~12,000 | ~$4.00 | 8 commits, 5 tasks, 22 files |
+| 2026-02-24 | Feedback + OSS | feat/feedback-and-open-source | ~20 | ~10,000 | ~1,500,000 | ~8,000 | ~$3.00 | 6 commits, feedback UI + eval docs |
 
 ### Pricing Reference (Claude Opus 4.6)
 

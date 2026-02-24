@@ -50,6 +50,19 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added (Feedback & Open Source — 2026-02-24)
+- POST /api/feedback endpoint with in-memory storage for thumbs up/down
+- FeedbackRequest/FeedbackResponse Pydantic schemas
+- Frontend FeedbackButtons component with thumbs up/down UI
+- Feedback types, API client `postFeedback()`, and SET_FEEDBACK chat reducer action
+- Feedback threaded through TriageResult → ChatMessage → ChatMessageList → ChatPage
+- 4 new FeedbackButtons frontend tests (51 total Vitest tests)
+- 2 new backend feedback API tests
+- OpenTriage Clinical Triage Evaluation Dataset published (tests/golden/)
+- tests/golden/README.md — usage guide, stats, examples
+- tests/golden/SCHEMA.md — field-by-field specification with template
+- Open Source Contribution section in architecture.md
+
 ### Added (PreSearch Course-Correct — 2026-02-24)
 - Source attribution check wired into verify_llm node (soft-flag on unattributed claims)
 - Post-synthesis attribution check in synthesize node
