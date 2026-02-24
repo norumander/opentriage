@@ -40,3 +40,4 @@ agent/.venv/
 agent/.env
 agent/frontend/node_modules/
 agent/frontend/.next/
+agent/docs/assignment-requirements.md
