@@ -62,8 +62,7 @@ class TestVerifyLlmNode:
             result = await verify_llm(state)
 
         attribution_findings = [
-            f for f in result["verification_findings"]
-            if f.check_name == "source_attribution"
+            f for f in result["verification_findings"] if f.check_name == "source_attribution"
         ]
         assert len(attribution_findings) == 1
         assert attribution_findings[0].severity == VerificationSeverity.SOFT_FLAG
@@ -81,8 +80,7 @@ class TestVerifyLlmNode:
             result = await verify_llm(state)
 
         attribution_findings = [
-            f for f in result["verification_findings"]
-            if f.check_name == "source_attribution"
+            f for f in result["verification_findings"] if f.check_name == "source_attribution"
         ]
         assert len(attribution_findings) == 0
 
@@ -97,7 +95,6 @@ class TestVerifyLlmNode:
 
         assert result["confidence"] == 0.7
         llm_findings = [
-            f for f in result["verification_findings"]
-            if f.check_name == "hallucination_risk"
+            f for f in result["verification_findings"] if f.check_name == "hallucination_risk"
         ]
         assert len(llm_findings) == 1

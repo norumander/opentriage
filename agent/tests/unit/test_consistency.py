@@ -42,13 +42,15 @@ def _make_mock_llm(classification: str, urgency: str = "non-urgent") -> MagicMoc
         elif "synthe" in system_content or "decision support" in system_content:
             content = f"Deterministic triage response for {classification}."
         elif "urgency" in system_content:
-            content = json.dumps({
-                "urgency_level": urgency,
-                "reasoning": "Test determinism",
-                "recommended_timeframe": "Within 24 hours",
-                "red_flags": [],
-                "confidence": 0.9,
-            })
+            content = json.dumps(
+                {
+                    "urgency_level": urgency,
+                    "reasoning": "Test determinism",
+                    "recommended_timeframe": "Within 24 hours",
+                    "red_flags": [],
+                    "confidence": 0.9,
+                }
+            )
         elif "verif" in system_content or "judge" in system_content:
             content = json.dumps({"confidence": 0.85, "flags": []})
         else:
@@ -81,10 +83,12 @@ async def _run_graph(
 
     try:
         graph = build_and_compile()
-        result: dict[str, Any] = await graph.ainvoke({
-            "query": query,
-            "patient_id": "946da617-1234-5678-9abc-def012345678",
-        })
+        result: dict[str, Any] = await graph.ainvoke(
+            {
+                "query": query,
+                "patient_id": "946da617-1234-5678-9abc-def012345678",
+            }
+        )
         return result
     finally:
         for p in patches:

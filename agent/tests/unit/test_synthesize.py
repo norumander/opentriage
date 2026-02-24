@@ -83,7 +83,8 @@ class TestSynthesizeNode:
             result = await synthesize(state)
 
         attribution_findings = [
-            f for f in result["verification_findings"]
+            f
+            for f in result["verification_findings"]
             if f.check_name == "post_synthesis_attribution"
         ]
         assert len(attribution_findings) == 1
@@ -98,7 +99,8 @@ class TestSynthesizeNode:
             result = await synthesize(_make_state())
 
         attribution_findings = [
-            f for f in result["verification_findings"]
+            f
+            for f in result["verification_findings"]
             if f.check_name == "post_synthesis_attribution"
         ]
         assert len(attribution_findings) == 0
