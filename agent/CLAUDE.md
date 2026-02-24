@@ -84,7 +84,15 @@ agent/
 │   ├── cost-analysis.md        # Token budget tracking
 │   ├── eval-results.md         # Eval metrics and baselines
 │   └── ai-logs/                # Per-branch AI session logs
-└── frontend/                   # Next.js chat UI (future)
+└── frontend/                   # Next.js 15 chat UI
+    ├── package.json            # pnpm, Next.js 15, React 19, Tailwind 4
+    ├── src/
+    │   ├── app/                # App Router (layout, page, globals.css)
+    │   ├── components/         # chat/, triage/, metrics/, patient/, shared/
+    │   ├── hooks/              # useChat, useTriage, useWebSocket
+    │   ├── lib/                # types, api, ws client
+    │   └── __tests__/          # Vitest + React Testing Library (47 tests)
+    └── vitest.config.ts
 ```
 
 ## 3. Quick Start
@@ -345,3 +353,4 @@ Build priority (M0 bootstrap):
 - [x] Phase 9: End-to-end integration (M1)
 - [x] Phase 10: Live FHIR connection (M2)
 - [x] Phase 11: Evaluation & hardening (M3)
+- [x] Phase 12: Next.js chat frontend (M4)

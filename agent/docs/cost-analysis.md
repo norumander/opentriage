@@ -81,6 +81,9 @@ Track actual costs here as development progresses.
 | 2026-02-23 | M3 dev | (prior session) | ~100 | ~50,000 | ~5,000,000 | ~20,000 | ~$10.00 | Code authoring for all M3 features |
 | 2026-02-23 | M3 commit | 5 branches | ~20 | ~5,000 | ~500,000 | ~3,000 | ~$1.20 | Branch/commit/merge session |
 | | **M3 total** | | **~120** | **~55,000** | **~5,500,000** | **~23,000** | **~$11.20** | **5 branches, Opus 4.6** |
+| 2026-02-23 | M4 dev | 5 frontend branches | ~60 | ~30,000 | ~3,000,000 | ~15,000 | ~$6.00 | Next.js frontend, 35 files, 47 tests |
+| 2026-02-23 | M4 docs | docs/m4-frontend-docs | ~10 | ~5,000 | ~500,000 | ~2,000 | ~$1.00 | CHANGELOG, CLAUDE.md, AI log updates |
+| | **M4 total** | | **~70** | **~35,000** | **~3,500,000** | **~17,000** | **~$7.00** | **6 branches, Opus 4.6** |
 
 ### Pricing Reference (Claude Opus 4.6)
 

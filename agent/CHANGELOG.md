@@ -37,6 +37,17 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - [x] Cost per query < $0.05
 - [x] Security audit (prompt injection, PHI leakage)
 
+### M4 — Next.js Chat Frontend
+- [x] Next.js 15 scaffold with TypeScript strict, Tailwind CSS 4, Vitest
+- [x] Chat interface with patient UUID input, FDA CDS disclaimer
+- [x] WebSocket streaming with 8-node pipeline progress indicator
+- [x] HTTP POST fallback when WebSocket unavailable
+- [x] Rich triage result rendering (markdown, confidence, citations)
+- [x] Safety alert display for blocked queries
+- [x] Verification findings list with severity coding
+- [x] Collapsible performance metrics (node timings, token usage, cost)
+- [x] 47 frontend unit tests passing
+
 ## [Unreleased]
 
 ### Added
@@ -84,6 +95,22 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - 10 PHI leakage audit tests
 - 5 rate limiting tests
 - Cost budget eval test (< $0.05 per query)
+- Next.js 15 frontend scaffold (`agent/frontend/`) with React 19, TypeScript strict, Tailwind CSS 4
+- API types and HTTP client mirroring backend Pydantic schemas
+- Chat state reducer with useReducer for message management
+- Chat UI: ChatPage, ChatMessageList, ChatMessage, ChatInput components
+- PatientIdInput with UUID validation
+- Non-dismissable FDA CDS disclaimer banner
+- WebSocket client (`TriageWebSocket`) with lazy connect and auto-reconnect (3 attempts)
+- `useWebSocket` hook accumulating node outputs for TriageResponse reconstruction
+- StreamingIndicator 8-node vertical stepper for pipeline progress
+- ConnectionStatus WebSocket health indicator
+- TriageResult with react-markdown rendering, ConfidenceBadge, ClassificationTag
+- CitationList (always visible per FDA CDS), SafetyAlert, FindingsList
+- MetricsPanel with NodeTimings bar chart and TokenUsage grid
+- CollapsiblePanel reusable accordion component
+- 47 Vitest + React Testing Library tests (7 test files)
+- `.env.local.example` with API/WS URL configuration
 
 ### Changed
 - AgentState from dataclass to TypedDict for LangGraph dict-access compatibility
