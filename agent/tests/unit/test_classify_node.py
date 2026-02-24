@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -33,7 +32,10 @@ class TestParseClassification:
         assert _parse_classification("  symptom  ") == QueryClassification.SYMPTOM
 
     def test_embedded_in_sentence(self) -> None:
-        assert _parse_classification("I classify this as MEDICATION query") == QueryClassification.MEDICATION
+        assert (
+            _parse_classification("I classify this as MEDICATION query")
+            == QueryClassification.MEDICATION
+        )
 
     def test_unknown_defaults_to_general(self) -> None:
         assert _parse_classification("unknown_category") == QueryClassification.GENERAL

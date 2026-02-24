@@ -116,8 +116,7 @@ class TestVerifyLlmNode:
 
         assert result["confidence"] == 0.0
         parse_findings = [
-            f for f in result["verification_findings"]
-            if f.check_name == "verification_parse_error"
+            f for f in result["verification_findings"] if f.check_name == "verification_parse_error"
         ]
         assert len(parse_findings) == 1
         assert parse_findings[0].severity == VerificationSeverity.SOFT_FLAG

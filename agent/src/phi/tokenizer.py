@@ -32,7 +32,7 @@ def _get_secret() -> bytes:
     if not secret:
         raise RuntimeError(
             "PHI_TOKENIZATION_SECRET environment variable is required but not set. "
-            "Generate one with: python -c \"import secrets; print(secrets.token_hex(32))\""
+            'Generate one with: python -c "import secrets; print(secrets.token_hex(32))"'
         )
     return secret.encode("utf-8")
 
