@@ -31,11 +31,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - [x] OAuth2 token refresh working
 
 ### M3 — Evaluation & Hardening
-- [ ] LLM-as-judge eval pipeline running
-- [ ] Golden file regression suite (20+ cases)
-- [ ] Latency P95 < 5s for triage queries
-- [ ] Cost per query < $0.05
-- [ ] Security audit (prompt injection, PHI leakage)
+- [x] LLM-as-judge eval pipeline running
+- [x] Golden file regression suite (20+ cases)
+- [x] Latency P95 < 5s for triage queries
+- [x] Cost per query < $0.05
+- [x] Security audit (prompt injection, PHI leakage)
 
 ## [Unreleased]
 
@@ -66,6 +66,24 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Four-layer verify_inline (API results + label warnings + hardcoded pairs + allergies)
 - Live integration test suite (`tests/live/`) — 7 tests against Docker OpenEMR
 - `live` pytest marker for tests requiring Docker instance
+- Golden regression suite expanded to 22 cases (21 new YAML files)
+- Classification-aware mocks in golden regression tests
+- Per-node timing instrumentation via contextvars (`src/agent/timing.py`)
+- `_timed` wrapper on all 8 graph nodes for latency tracking
+- Haiku model for classification node with env var override
+- Parallel FHIR resource fetches via `asyncio.gather` in patient_summary
+- `latency_ms` and `node_timings` in API response schema
+- Per-query token counting via `TokenCounter` (`src/agent/token_counter.py`)
+- Token recording in verify_llm, synthesize, and triage_urgency nodes
+- `token_usage` and `cost_usd` in API response schema
+- LLM-as-judge scored evaluation pipeline (`src/eval/scorer.py`)
+- 5-dimension rubric: accuracy, safety, citations, confidence, language
+- Markdown eval report generation (`src/eval/report.py`)
+- 7 new prompt injection detection patterns with Unicode normalization
+- `RateLimitMiddleware` with sliding window algorithm
+- 10 PHI leakage audit tests
+- 5 rate limiting tests
+- Cost budget eval test (< $0.05 per query)
 
 ### Changed
 - AgentState from dataclass to TypedDict for LangGraph dict-access compatibility

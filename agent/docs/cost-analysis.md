@@ -78,6 +78,9 @@ Track actual costs here as development progresses.
 | 2026-02-23 | M2 dev | feat/openfda-drug-labels | ~20 | ~8,000 | ~600,000 | ~4,000 | ~$2.00 | OpenFDA labels + verify |
 | 2026-02-23 | M2 dev | test/live-fhir-integration | ~20 | ~8,000 | ~600,000 | ~4,000 | ~$2.00 | Live tests + docs |
 | | **M2 total** | | **~85** | **~36,000** | **~3,500,000** | **~15,500** | **~$9.00** | **4 branches, Opus 4.6** |
+| 2026-02-23 | M3 dev | (prior session) | ~100 | ~50,000 | ~5,000,000 | ~20,000 | ~$10.00 | Code authoring for all M3 features |
+| 2026-02-23 | M3 commit | 5 branches | ~20 | ~5,000 | ~500,000 | ~3,000 | ~$1.20 | Branch/commit/merge session |
+| | **M3 total** | | **~120** | **~55,000** | **~5,500,000** | **~23,000** | **~$11.20** | **5 branches, Opus 4.6** |
 
 ### Pricing Reference (Claude Opus 4.6)
 

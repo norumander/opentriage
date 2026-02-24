@@ -344,3 +344,4 @@ Build priority (M0 bootstrap):
 - [x] Phase 8: Unit tests and eval framework
 - [x] Phase 9: End-to-end integration (M1)
 - [x] Phase 10: Live FHIR connection (M2)
+- [x] Phase 11: Evaluation & hardening (M3)
