@@ -55,9 +55,9 @@ export function ChatPage() {
   const hasValidPatient = UUID_PATTERN.test(state.patientId);
 
   return (
-    <div className="mx-auto flex h-screen w-full max-w-4xl flex-col bg-slate-50 shadow-sm">
+    <div className="mx-4 my-2 flex h-[calc(100vh-1rem)] max-w-5xl flex-col rounded-lg bg-slate-200 shadow-sm xl:mx-auto">
       <Disclaimer />
-      <div className="flex items-center justify-between border-b border-slate-200">
+      <div className="flex items-center justify-between border-b border-slate-400">
         <PatientIdInput
           value={state.patientId}
           onChange={setPatientId}

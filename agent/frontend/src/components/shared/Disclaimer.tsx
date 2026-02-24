@@ -13,7 +13,7 @@ export function Disclaimer() {
       <strong className="text-clinical-primary font-semibold">
         Clinical Decision Support Only
       </strong>
-      <span className="ml-2 text-slate-600">
+      <span className="ml-2 text-slate-800">
         Not a substitute for professional clinical judgment. All recommendations require independent
         clinician review.
       </span>

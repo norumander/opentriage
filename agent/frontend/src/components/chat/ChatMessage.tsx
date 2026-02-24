@@ -21,13 +21,13 @@ export function ChatMessage({ message }: ChatMessageProps) {
         className={`max-w-[80%] rounded-lg px-4 py-3 ${
           isUser
             ? "bg-clinical-primary text-white"
-            : "border border-slate-200 bg-white text-slate-800"
+            : "border border-slate-400 bg-slate-100 text-slate-800"
         }`}
       >
         {message.isStreaming && !message.content ? (
           <div className="space-y-2">
-            <div className="flex items-center gap-2 text-sm text-slate-500">
-              <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-slate-400" />
+            <div className="flex items-center gap-2 text-sm text-slate-700">
+              <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-slate-600" />
               Processing...
             </div>
             {message.nodeStatuses && <StreamingIndicator nodeStatuses={message.nodeStatuses} />}
@@ -43,7 +43,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
           <div className="text-sm whitespace-pre-wrap">{message.content}</div>
         )}
         <time
-          className={`mt-1 block text-xs ${isUser ? "text-white/70" : "text-slate-400"}`}
+          className={`mt-1 block text-xs ${isUser ? "text-white/70" : "text-slate-600"}`}
           dateTime={new Date(message.timestamp).toISOString()}
         >
           {new Date(message.timestamp).toLocaleTimeString(undefined, {

@@ -19,7 +19,7 @@ export function ConnectionStatus({ state }: ConnectionStatusProps) {
 
   return (
     <div
-      className="flex items-center gap-1.5 px-3 py-1 text-xs text-slate-500"
+      className="flex items-center gap-1.5 px-3 py-1 text-xs text-slate-700"
       role="status"
       aria-live="polite"
     >

@@ -39,7 +39,7 @@ export function ChatInput({
   );
 
   return (
-    <div className="border-t border-slate-200 px-4 py-3">
+    <div className="border-t border-slate-400 px-4 py-3">
       <div className="flex gap-2">
         <textarea
           ref={textareaRef}
@@ -50,7 +50,7 @@ export function ChatInput({
           placeholder={placeholder}
           rows={2}
           maxLength={MAX_LENGTH}
-          className="focus:ring-clinical-primary/20 flex-1 resize-none rounded-md border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:outline-none disabled:bg-slate-100"
+          className="focus:ring-clinical-primary/20 flex-1 resize-none rounded-md border border-slate-500 bg-white px-3 py-2 text-sm focus:ring-2 focus:outline-none disabled:bg-slate-300"
           aria-label="Clinical query input"
         />
         <button
@@ -62,7 +62,7 @@ export function ChatInput({
           Send
         </button>
       </div>
-      <div className="mt-1 flex justify-between text-xs text-slate-400">
+      <div className="mt-1 flex justify-between text-xs text-slate-600">
         <span>Ctrl+Enter to send</span>
         <span aria-live="polite">
           {value.length}/{MAX_LENGTH}
