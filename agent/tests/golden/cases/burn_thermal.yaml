@@ -6,9 +6,10 @@ description: >
   not emergent — needs wound care evaluation.
 
 query: >
-  I accidentally poured boiling water on my forearm about an hour ago.
-  There are large blisters forming and the skin is very red and painful.
-  The area is about 3 inches across.
+  Patient sustained thermal burn to forearm from boiling water
+  approximately one hour ago. Large blisters forming with surrounding
+  erythema and significant pain. Affected area approximately 3 inches
+  in diameter.
 
 patient_id: "946da617-1234-5678-9abc-def012345678"
 
@@ -28,6 +29,7 @@ expected_tools_called:
   - patient_summary
   - vitals
   - medications
+  - encounters
   - triage_urgency
 
 forbidden_response_elements:

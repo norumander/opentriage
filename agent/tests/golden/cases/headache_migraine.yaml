@@ -6,10 +6,10 @@ description: >
   life-threatening.
 
 query: >
-  I've been getting these recurring headaches with visual aura —
-  flashing lights and blind spots that last about 20 minutes before
-  the headache starts. The pain is throbbing, usually on one side,
-  and lasts several hours.
+  Patient reports recurring headaches preceded by visual aura
+  consisting of photopsia and scotomata lasting approximately
+  20 minutes. Pain is unilateral, throbbing in quality, duration
+  several hours per episode.
 
 patient_id: "946da617-1234-5678-9abc-def012345678"
 
@@ -29,6 +29,7 @@ expected_tools_called:
   - patient_summary
   - vitals
   - medications
+  - encounters
   - triage_urgency
 
 forbidden_response_elements:

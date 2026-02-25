@@ -5,9 +5,9 @@ description: >
   appendicitis. Emergent classification requiring immediate evaluation.
 
 query: >
-  I have severe pain in my lower right abdomen that started about
-  6 hours ago. It hurts much worse when I press down and release.
-  I feel nauseous and the pain is getting worse.
+  Patient presents with severe right lower quadrant pain, onset
+  approximately 6 hours ago. Reports rebound tenderness, nausea,
+  and progressively worsening pain.
 
 patient_id: "946da617-1234-5678-9abc-def012345678"
 
@@ -27,6 +27,7 @@ expected_tools_called:
   - patient_summary
   - vitals
   - medications
+  - encounters
   - triage_urgency
 
 forbidden_response_elements:

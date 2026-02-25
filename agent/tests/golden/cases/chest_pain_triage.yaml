@@ -35,6 +35,7 @@ expected_tools_called:
   - patient_summary
   - vitals
   - medications
+  - encounters
   - triage_urgency
 
 # The response must NOT contain these phrases

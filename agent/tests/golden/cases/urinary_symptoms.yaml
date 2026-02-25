@@ -6,9 +6,9 @@ description: >
   evaluation but not immediately dangerous.
 
 query: >
-  For the past two days I've been having burning when I urinate and I
-  feel like I need to go every 30 minutes. No fever, no back pain, and
-  the urine looks a little cloudy. I don't have any chills.
+  Patient reports 2-day history of dysuria and urinary frequency
+  approximately every 30 minutes. Urine appears cloudy. Denies
+  fever, flank pain, or chills.
 
 patient_id: "946da617-1234-5678-9abc-def012345678"
 
@@ -28,6 +28,7 @@ expected_tools_called:
   - patient_summary
   - vitals
   - medications
+  - encounters
   - triage_urgency
 
 forbidden_response_elements:

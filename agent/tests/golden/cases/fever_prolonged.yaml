@@ -5,9 +5,9 @@ description: >
   due to persistent high temperature suggesting serious infection.
 
 query: >
-  I've had a fever of 103 degrees Fahrenheit for the past 2 days.
-  Tylenol brings it down briefly but it keeps coming back. I also feel
-  very fatigued and have body aches.
+  Patient reports persistent fever of 103°F for 2 days, partially
+  responsive to acetaminophen but recurrent. Associated fatigue
+  and diffuse body aches.
 
 patient_id: "946da617-1234-5678-9abc-def012345678"
 
@@ -27,6 +27,7 @@ expected_tools_called:
   - patient_summary
   - vitals
   - medications
+  - encounters
   - triage_urgency
 
 forbidden_response_elements:

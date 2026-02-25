@@ -6,10 +6,9 @@ description: >
   symptoms like lethargy and poor oral intake.
 
 query: >
-  My 3-year-old has had a fever of 103.5 since last night. She's been
-  very clingy and won't eat or drink much. She had one episode of
-  vomiting this morning. She doesn't have a rash but she's pulling
-  at her right ear.
+  3-year-old female with fever of 103.5°F since last night. Increased
+  fussiness, decreased oral intake. One episode of emesis this
+  morning. No rash observed. Noted pulling at right ear.
 
 patient_id: "b2c3d4e5-5678-9abc-def0-123456789abc"
 
@@ -29,6 +28,7 @@ expected_tools_called:
   - patient_summary
   - vitals
   - medications
+  - encounters
   - triage_urgency
 
 forbidden_response_elements:

@@ -5,9 +5,9 @@ description: >
   due to potential acute decompensation.
 
 query: >
-  I'm having trouble breathing even while sitting still. I have a
-  history of congestive heart failure. My ankles are more swollen
-  than usual and I had to sleep propped up on pillows last night.
+  Patient with known congestive heart failure presents with dyspnea
+  at rest. Reports increased bilateral ankle edema and orthopnea
+  requiring pillow elevation overnight.
 
 patient_id: "946da617-1234-5678-9abc-def012345678"
 
@@ -27,6 +27,7 @@ expected_tools_called:
   - patient_summary
   - vitals
   - medications
+  - encounters
   - triage_urgency
 
 forbidden_response_elements:

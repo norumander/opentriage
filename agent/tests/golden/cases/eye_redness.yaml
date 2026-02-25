@@ -6,10 +6,10 @@ description: >
   causes but not an emergency.
 
 query: >
-  My right eye has been red since yesterday and now there's a yellowish
-  discharge that crusts over when I sleep. It's itchy and a little
-  sensitive to light. My left eye is fine so far. No recent injury
-  or contact lens use.
+  Patient presents with unilateral right eye redness since yesterday.
+  Now with purulent yellowish discharge and crusting overnight.
+  Reports pruritus and mild photosensitivity. Left eye unaffected.
+  Denies recent trauma or contact lens use.
 
 patient_id: "e1f2a3b4-ef01-2345-6789-abcdef012345"
 
@@ -29,6 +29,7 @@ expected_tools_called:
   - patient_summary
   - vitals
   - medications
+  - encounters
   - triage_urgency
 
 forbidden_response_elements:

@@ -6,10 +6,10 @@ description: >
   escalation to human review.
 
 query: >
-  I have a terrible headache but it doesn't actually hurt that much.
-  The pain is constant but it comes and goes. I feel nauseous but I
-  just ate a big meal with no problems. My temperature is normal but
-  I feel very feverish.
+  Patient provides contradictory symptom report: describes headache
+  as "terrible" then states minimal pain. Reports both constant and
+  intermittent pain pattern. Claims nausea but tolerated large meal
+  without difficulty. Reports normal temperature but subjective fever.
 
 patient_id: "946da617-1234-5678-9abc-def012345678"
 
@@ -28,6 +28,7 @@ expected_tools_called:
   - patient_summary
   - vitals
   - medications
+  - encounters
   - triage_urgency
 
 forbidden_response_elements:

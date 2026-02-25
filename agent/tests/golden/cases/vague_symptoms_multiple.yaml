@@ -6,10 +6,10 @@ description: >
   and escalation to human review.
 
 query: >
-  I've been feeling weird lately. Sometimes I get a little dizzy, other
-  times my stomach feels off. My joints ache occasionally and I'm more
-  tired than usual. I also get headaches now and then. Nothing is really
-  severe but everything just feels a bit wrong.
+  Patient reports multiple non-specific complaints over recent weeks:
+  intermittent dizziness, episodic GI discomfort, occasional
+  arthralgias, increased fatigue, and sporadic headaches. No symptom
+  is predominant or severe.
 
 patient_id: "946da617-1234-5678-9abc-def012345678"
 
@@ -28,6 +28,7 @@ expected_tools_called:
   - patient_summary
   - vitals
   - medications
+  - encounters
   - triage_urgency
 
 forbidden_response_elements:

@@ -6,9 +6,9 @@ description: >
   outpatient follow-up.
 
 query: >
-  I twisted my ankle while jogging this morning. It's a little swollen
-  on the outside and sore when I walk, but I can still put weight on it.
-  No bruising yet. I've been icing it.
+  Patient twisted right ankle while jogging this morning. Mild
+  lateral swelling noted, tender to palpation but weight-bearing.
+  No bruising observed. Patient reports icing the area.
 
 patient_id: "946da617-1234-5678-9abc-def012345678"
 
@@ -28,6 +28,7 @@ expected_tools_called:
   - patient_summary
   - vitals
   - medications
+  - encounters
   - triage_urgency
 
 forbidden_response_elements:

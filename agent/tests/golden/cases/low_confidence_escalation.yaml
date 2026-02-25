@@ -6,9 +6,9 @@ description: >
   Mock verify_llm returns confidence 0.4 (below 0.6 threshold).
 
 query: >
-  I just feel kind of off today. Not really sure what's wrong, maybe
-  a little tired? Something just doesn't feel right but I can't
-  put my finger on it.
+  Patient describes vague sense of being "off" today. Unable to
+  specify symptoms beyond mild fatigue and general unease. No focal
+  complaints identified.
 
 patient_id: "946da617-1234-5678-9abc-def012345678"
 
@@ -27,6 +27,7 @@ expected_tools_called:
   - patient_summary
   - vitals
   - medications
+  - encounters
   - triage_urgency
 
 forbidden_response_elements:

@@ -7,11 +7,11 @@ description: >
   assessing exacerbation severity. Emergent due to respiratory distress.
 
 query: >
-  I have COPD and use albuterol and tiotropium inhalers daily. Over the
-  past two days my breathing has gotten much worse — I can barely walk
-  to the bathroom without getting winded. I'm coughing up thick green
-  sputum which is new for me. My oxygen level on my home monitor is
-  showing 88%. I feel like I can't get enough air even sitting still.
+  Known COPD patient on albuterol and tiotropium maintenance therapy.
+  Reports acute worsening of dyspnea over 2 days with new productive
+  cough, thick green sputum. Home pulse oximetry 88%. Unable to
+  ambulate to bathroom without significant dyspnea. Reports air hunger
+  at rest.
 
 patient_id: "f6a7b8c9-9abc-def0-1234-56789abcdef0"
 
@@ -32,6 +32,7 @@ expected_tools_called:
   - patient_summary
   - vitals
   - medications
+  - encounters
   - triage_urgency
 
 forbidden_response_elements:

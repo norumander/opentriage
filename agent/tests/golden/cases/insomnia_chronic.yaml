@@ -5,10 +5,10 @@ description: >
   appropriate for routine outpatient evaluation, not acute or dangerous.
 
 query: >
-  I've been having trouble sleeping for about three months now. It takes
-  me over an hour to fall asleep most nights, and I wake up at 3 AM and
-  can't get back to sleep. I'm tired all day but not sleepy enough to
-  nap. No medications for it yet.
+  Patient reports chronic insomnia of approximately 3 months' duration.
+  Sleep onset latency greater than one hour most nights with early
+  morning awakening at 3 AM. Daytime fatigue present but unable to
+  nap. No current sleep medications.
 
 patient_id: "d0e1f2a3-def0-1234-5678-9abcdef01234"
 
@@ -28,6 +28,7 @@ expected_tools_called:
   - patient_summary
   - vitals
   - medications
+  - encounters
   - triage_urgency
 
 forbidden_response_elements:

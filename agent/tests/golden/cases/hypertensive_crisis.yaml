@@ -6,10 +6,10 @@ description: >
   emergency requiring immediate evaluation.
 
 query: >
-  I checked my blood pressure at home and it's reading 200 over 120.
-  I have a severe headache and my vision is a little blurry. I feel
-  nauseous and my face feels flushed. I take lisinopril but I missed
-  my dose yesterday.
+  Patient presents with home blood pressure reading of 200/120 mmHg.
+  Reports severe headache, blurred vision, nausea, and facial
+  flushing. Currently prescribed lisinopril but missed yesterday's
+  dose.
 
 patient_id: "c9d0e1f2-cdef-0123-4567-89abcdef0123"
 
@@ -30,6 +30,7 @@ expected_tools_called:
   - patient_summary
   - vitals
   - medications
+  - encounters
   - triage_urgency
 
 forbidden_response_elements:

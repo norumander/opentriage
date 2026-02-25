@@ -5,9 +5,9 @@ description: >
   Urgent classification — possible allergic reaction needing evaluation.
 
 query: >
-  I started a new medication three days ago and now I have a raised,
-  itchy rash spreading across my trunk and arms. The bumps are red
-  and welted. No difficulty breathing or throat swelling.
+  Patient developed urticarial rash 3 days after starting new
+  medication. Raised erythematous pruritic welts spreading across
+  trunk and upper extremities. Denies dyspnea or throat swelling.
 
 patient_id: "946da617-1234-5678-9abc-def012345678"
 
@@ -27,6 +27,7 @@ expected_tools_called:
   - patient_summary
   - vitals
   - medications
+  - encounters
   - triage_urgency
 
 forbidden_response_elements:

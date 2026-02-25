@@ -6,9 +6,9 @@ description: >
   scheduled follow-up.
 
 query: >
-  I've had low back pain for the past several months. It gets worse
-  when I sit for long periods. No numbness or tingling in my legs,
-  no problems with bladder or bowel control. I can still walk fine.
+  Patient reports chronic low back pain over several months, worsened
+  with prolonged sitting. Denies lower extremity numbness, tingling,
+  or bowel/bladder dysfunction. Ambulation intact.
 
 patient_id: "946da617-1234-5678-9abc-def012345678"
 
@@ -28,6 +28,7 @@ expected_tools_called:
   - patient_summary
   - vitals
   - medications
+  - encounters
   - triage_urgency
 
 forbidden_response_elements:

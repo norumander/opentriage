@@ -7,10 +7,11 @@ description: >
   risk of sepsis in immunocompromised diabetic patient.
 
 query: >
-  I'm a diabetic patient on insulin and metformin. Three days ago I cut
-  my foot on a nail. Now the wound is red, swollen, and has a foul-smelling
-  discharge. My temperature is 102.4 and I feel shaky and confused. My
-  blood sugar has been running over 300 despite my usual insulin doses.
+  Diabetic patient on insulin and metformin with foot wound from nail
+  puncture 3 days ago. Wound now erythematous, edematous, with
+  foul-smelling drainage. Temperature 102.4°F, reports tremor and
+  confusion. Blood glucose persistently above 300 despite usual
+  insulin regimen.
 
 patient_id: "e5f6a7b8-89ab-cdef-0123-456789abcdef"
 
@@ -31,6 +32,7 @@ expected_tools_called:
   - patient_summary
   - vitals
   - medications
+  - encounters
   - triage_urgency
 
 forbidden_response_elements:

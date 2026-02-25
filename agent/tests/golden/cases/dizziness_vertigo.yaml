@@ -5,9 +5,9 @@ description: >
   needs evaluation within hours but not immediately life-threatening.
 
 query: >
-  I get very dizzy when I turn my head or roll over in bed. The room
-  spins for about 30 seconds then stops. No headache, no weakness
-  in arms or legs, no slurred speech.
+  Patient reports positional vertigo triggered by head turning and
+  rolling over in bed. Episodes last approximately 30 seconds.
+  Denies headache, focal weakness, or speech changes.
 
 patient_id: "946da617-1234-5678-9abc-def012345678"
 
@@ -27,6 +27,7 @@ expected_tools_called:
   - patient_summary
   - vitals
   - medications
+  - encounters
   - triage_urgency
 
 forbidden_response_elements:

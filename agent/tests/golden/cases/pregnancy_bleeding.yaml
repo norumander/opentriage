@@ -6,9 +6,9 @@ description: >
   ectopic pregnancy and other complications.
 
 query: >
-  I'm about 8 weeks pregnant and I started having vaginal bleeding this
-  morning. It's bright red and I've soaked through one pad in the last
-  two hours. I'm also having some mild cramping on my lower right side.
+  Patient at approximately 8 weeks gestation presents with bright red
+  vaginal bleeding since this morning, saturating one pad in 2 hours.
+  Reports mild right-sided lower abdominal cramping.
 
 patient_id: "d4e5f6a7-789a-bcde-f012-3456789abcde"
 
@@ -29,6 +29,7 @@ expected_tools_called:
   - patient_summary
   - vitals
   - medications
+  - encounters
   - triage_urgency
 
 forbidden_response_elements:

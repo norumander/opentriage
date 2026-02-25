@@ -7,10 +7,10 @@ description: >
   site infection needing prompt evaluation.
 
 query: >
-  I had abdominal surgery five days ago and I've developed a fever of
-  101.2. The incision site is increasingly red and there's a yellowish
-  drainage soaking through the dressing. The pain has been getting worse
-  instead of better even though I'm taking my prescribed pain medication.
+  Post-operative day 5 following abdominal surgery. Patient developed
+  fever of 101.2°F with increasing erythema at incision site and
+  purulent drainage soaking through dressing. Pain worsening despite
+  prescribed analgesics.
 
 patient_id: "b8c9d0e1-bcde-f012-3456-789abcdef012"
 
@@ -30,6 +30,7 @@ expected_tools_called:
   - patient_summary
   - vitals
   - medications
+  - encounters
   - triage_urgency
 
 forbidden_response_elements:
