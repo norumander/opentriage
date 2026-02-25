@@ -1,25 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { TriageResult } from "@/components/triage/TriageResult";
 import type { TriageResponse } from "@/lib/types";
-
-// Mock next/dynamic to render the component directly in tests
-vi.mock("next/dynamic", () => ({
-  default: (loader: () => Promise<{ default: React.ComponentType }>) => {
-    let Component: React.ComponentType | null = null;
-    loader().then((mod) => {
-      Component = mod.default;
-    });
-    return function DynamicMock(props: Record<string, unknown>) {
-      // Synchronously resolve since react-markdown is available in test env
-      if (!Component) {
-        const ReactMarkdown = require("react-markdown").default;
-        return <ReactMarkdown {...props} />;
-      }
-      return <Component {...props} />;
-    };
-  },
-}));
 
 const normalResponse: TriageResponse = {
   response: "Symptoms are consistent with **acute bronchitis**. Consider chest X-ray.",

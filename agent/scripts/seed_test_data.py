@@ -21,7 +21,17 @@ from typing import Any
 
 from dotenv import load_dotenv
 
-from tools.fhir.client import SMART_SCOPES_WRITE, FhirClient
+from tools.fhir.client import FhirClient
+
+# Write scopes needed for seeding — the default SMART_SCOPES are read-only
+SMART_SCOPES_WRITE = (
+    "openid "
+    "system/Patient.read system/Patient.write "
+    "system/Condition.read system/Condition.write "
+    "system/AllergyIntolerance.read system/AllergyIntolerance.write "
+    "system/MedicationRequest.read system/MedicationRequest.write "
+    "system/Observation.read system/Observation.write"
+)
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 logger = logging.getLogger(__name__)

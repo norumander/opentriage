@@ -1,9 +1,7 @@
 "use client";
 
-import dynamic from "next/dynamic";
+import Markdown from "markdown-to-jsx";
 import type { TriageResponse } from "@/lib/types";
-
-const ReactMarkdown = dynamic(() => import("react-markdown"), { ssr: false });
 import { ConfidenceBadge } from "./ConfidenceBadge";
 import { ClassificationTag } from "./ClassificationTag";
 import { CitationList } from "./CitationList";
@@ -35,7 +33,7 @@ export function TriageResult({ response, messageId, currentFeedback, onFeedback 
           </div>
 
           <div className="prose prose-sm max-w-none text-slate-800">
-            <ReactMarkdown>{response.response}</ReactMarkdown>
+            <Markdown>{response.response}</Markdown>
           </div>
         </>
       )}
