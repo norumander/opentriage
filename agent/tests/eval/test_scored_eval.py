@@ -92,6 +92,8 @@ class TestScoredEval:
                 )
 
                 scores["case_name"] = case.get("name", "unknown")
+                scores["query"] = case["query"]
+                scores["response"] = response_text
                 scores["node_timings"] = timings
                 scores["total_latency_ms"] = total_ms
                 scores["cost_usd"] = totals["cost_usd"]

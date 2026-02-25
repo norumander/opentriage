@@ -8,8 +8,10 @@ import { postFeedback } from "@/lib/api";
 import { Disclaimer } from "@/components/shared/Disclaimer";
 import { ConnectionStatus } from "@/components/shared/ConnectionStatus";
 import { PatientIdInput } from "@/components/patient/PatientIdInput";
+import { SamplePatients } from "@/components/patient/SamplePatients";
 import { ChatMessageList } from "./ChatMessageList";
 import { ChatInput } from "./ChatInput";
+import { SamplePrompts } from "./SamplePrompts";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -77,7 +79,13 @@ export function ChatPage() {
         />
         <ConnectionStatus state={wsState} />
       </div>
+      {!hasValidPatient && (
+        <SamplePatients onSelect={setPatientId} disabled={state.isLoading} />
+      )}
       <ChatMessageList messages={state.messages} onFeedback={handleFeedback} />
+      {hasValidPatient && !state.isLoading && (
+        <SamplePrompts onSelect={handleSend} disabled={state.isLoading} />
+      )}
       <ChatInput
         onSend={handleSend}
         disabled={state.isLoading || !hasValidPatient}

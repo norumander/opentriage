@@ -65,6 +65,22 @@ def pytest_sessionfinish(session: Any, exitstatus: int) -> None:
     # Append summary to history JSONL
     append_run(results, _HISTORY_PATH)
 
+    # Push to LangSmith (best-effort, requires LANGCHAIN_API_KEY)
+    if os.getenv("LANGCHAIN_API_KEY"):
+        try:
+            from langsmith import Client
+
+            from src.eval.langsmith_sync import ensure_dataset, push_experiment
+            from tests.golden.test_golden_regression import load_golden_cases
+
+            ls_client = Client()
+            ds_name = os.getenv("LANGSMITH_DATASET", "opentriage-golden")
+            ensure_dataset(ls_client, ds_name, load_golden_cases())
+            url = push_experiment(ls_client, ds_name, results)
+            print(f"\nLangSmith experiment: {url}")
+        except Exception as exc:
+            print(f"\nLangSmith sync failed (non-blocking): {exc}")
+
 
 @pytest.fixture
 def require_api_key() -> None:
