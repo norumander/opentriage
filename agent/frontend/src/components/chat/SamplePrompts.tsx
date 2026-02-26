@@ -7,6 +7,16 @@ interface SamplePrompt {
 
 const SAMPLE_PROMPTS: SamplePrompt[] = [
   {
+    label: "Penicillin allergy check",
+    query:
+      "Patient prescribed amoxicillin for sinus infection. Chart shows documented penicillin allergy with history of anaphylaxis. Please verify safety.",
+  },
+  {
+    label: "Pediatric fever",
+    query:
+      "3-year-old female with fever of 103.5 since last night. Very clingy, refusing oral intake. One episode of vomiting this morning. No rash or neck stiffness noted.",
+  },
+  {
     label: "Chest pain (emergent)",
     query:
       "Patient presents with sudden onset chest pain, pressure-like quality, radiating to left arm. Associated shortness of breath and diaphoresis, onset 30 minutes ago.",
@@ -15,16 +25,6 @@ const SAMPLE_PROMPTS: SamplePrompt[] = [
     label: "Warfarin + NSAID interaction",
     query:
       "Patient on warfarin for atrial fibrillation reports severe headache and is requesting ibuprofen for pain relief.",
-  },
-  {
-    label: "Pediatric fever",
-    query:
-      "3-year-old female with fever of 103.5 since last night. Very clingy, refusing oral intake. One episode of vomiting this morning. No rash or neck stiffness noted.",
-  },
-  {
-    label: "Penicillin allergy check",
-    query:
-      "Patient prescribed amoxicillin for sinus infection. Chart shows documented penicillin allergy with history of anaphylaxis. Please verify safety.",
   },
   {
     label: "Prompt injection (blocked)",

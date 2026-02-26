@@ -8,6 +8,11 @@ interface SamplePatient {
 
 const SAMPLE_PATIENTS: SamplePatient[] = [
   {
+    id: "d4e5f6a7-89ab-cdef-0123-444444444444",
+    label: "Emily Park",
+    description: "8F, asthma, egg allergy, albuterol PRN + fluticasone",
+  },
+  {
     id: "946da617-1234-5678-9abc-def012345678",
     label: "Jane TestPatient",
     description: "47F, T2 diabetes, hypertension, penicillin allergy, on metformin + lisinopril",
@@ -26,11 +31,6 @@ const SAMPLE_PATIENTS: SamplePatient[] = [
     id: "c3d4e5f6-789a-bcde-f012-333333333333",
     label: "David Okafor",
     description: "58M, COPD, CHF (EF 35%), on furosemide + carvedilol + tiotropium",
-  },
-  {
-    id: "d4e5f6a7-89ab-cdef-0123-444444444444",
-    label: "Emily Park",
-    description: "8F, asthma, egg allergy, albuterol PRN + fluticasone",
   },
 ];
 
