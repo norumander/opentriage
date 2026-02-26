@@ -130,3 +130,17 @@ def save_eval_report(report: str, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w") as f:
         f.write(report)
+
+
+def save_eval_json(results: list[dict[str, Any]], path: Path) -> None:
+    """Write per-case eval results as JSON for dashboard consumption.
+
+    Args:
+        results: List of per-case score dicts.
+        path: File path to write to (overwrites).
+    """
+    import json
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w") as f:
+        json.dump(results, f, indent=2, default=str)
