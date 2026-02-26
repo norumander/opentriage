@@ -1,28 +1,63 @@
 "use client";
 
-import { PIPELINE_NODES, NODE_LABELS, type NodeStatus, type PipelineNode } from "@/lib/types";
+import { PIPELINE_NODES, NODE_LABELS, TOOL_LABELS, type NodeStatus, type PipelineNode, type ToolDetail } from "@/lib/types";
 
 interface StreamingIndicatorProps {
   nodeStatuses: Record<string, NodeStatus>;
+  toolDetails?: ToolDetail[];
 }
 
-function NodeStep({ node, status }: { node: PipelineNode; status: NodeStatus }) {
+function ToolSubList({ details }: { details: ToolDetail[] }) {
   return (
-    <div className="flex items-center gap-2 py-1">
-      <StatusIcon status={status} />
-      <span
-        className={`text-xs ${
-          status === "running"
-            ? "font-medium text-slate-800"
-            : status === "complete"
-              ? "text-slate-500"
-              : status === "error"
-                ? "text-safety-alert"
-                : "text-slate-300"
-        }`}
-      >
-        {NODE_LABELS[node]}
-      </span>
+    <div className="ml-5 mt-0.5 space-y-0.5">
+      {details.map((detail) => (
+        <div key={detail.tool_name} className="flex items-center gap-1.5 text-xs text-slate-500">
+          <span
+            className={`inline-block h-1.5 w-1.5 rounded-full ${
+              detail.success ? "bg-confidence-high" : "bg-safety-alert"
+            }`}
+          />
+          <span>{TOOL_LABELS[detail.tool_name] ?? detail.tool_name}</span>
+          {detail.data_summary && (
+            <span className="text-slate-400">— {detail.data_summary}</span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function NodeStep({
+  node,
+  status,
+  toolDetails,
+}: {
+  node: PipelineNode;
+  status: NodeStatus;
+  toolDetails?: ToolDetail[];
+}) {
+  const showToolDetails =
+    node === "execute_tools" && status === "complete" && toolDetails && toolDetails.length > 0;
+
+  return (
+    <div>
+      <div className="flex items-center gap-2 py-1">
+        <StatusIcon status={status} />
+        <span
+          className={`text-xs ${
+            status === "running"
+              ? "font-medium text-slate-800"
+              : status === "complete"
+                ? "text-slate-500"
+                : status === "error"
+                  ? "text-safety-alert"
+                  : "text-slate-300"
+          }`}
+        >
+          {NODE_LABELS[node]}
+        </span>
+      </div>
+      {showToolDetails && <ToolSubList details={toolDetails} />}
     </div>
   );
 }
@@ -47,7 +82,7 @@ function StatusIcon({ status }: { status: NodeStatus }) {
 /**
  * Vertical stepper showing 8-node pipeline progress during streaming.
  */
-export function StreamingIndicator({ nodeStatuses }: StreamingIndicatorProps) {
+export function StreamingIndicator({ nodeStatuses, toolDetails }: StreamingIndicatorProps) {
   const hasAnyActivity = Object.keys(nodeStatuses).length > 0;
   if (!hasAnyActivity) return null;
 
@@ -55,7 +90,12 @@ export function StreamingIndicator({ nodeStatuses }: StreamingIndicatorProps) {
     <div className="rounded-md border border-slate-200 bg-white px-3 py-2" role="status">
       <p className="mb-1 text-xs font-medium text-slate-500">Pipeline Progress</p>
       {PIPELINE_NODES.map((node) => (
-        <NodeStep key={node} node={node} status={nodeStatuses[node] ?? "pending"} />
+        <NodeStep
+          key={node}
+          node={node}
+          status={nodeStatuses[node] ?? "pending"}
+          toolDetails={node === "execute_tools" ? toolDetails : undefined}
+        />
       ))}
     </div>
   );

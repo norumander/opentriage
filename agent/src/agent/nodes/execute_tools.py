@@ -14,7 +14,7 @@ import asyncio
 import logging
 from typing import Any
 
-from src.agent.state import QueryClassification
+from src.agent.state import QueryClassification, SystemError
 from tools.base import ToolInput, ToolOutput
 from tools.external.drug_interactions import DrugInteractionInput
 from tools.external.triage_urgency import TriageUrgencyInput
@@ -82,6 +82,52 @@ def _extract_patient_context(results: dict[str, ToolOutput]) -> dict[str, Any]:
         "conditions": [c.get("display", "") for c in data.get("conditions", [])],
         "allergies": [a.get("substance", "") for a in data.get("allergies", [])],
     }
+
+
+def _summarize_tool_data(name: str, output: ToolOutput) -> str:
+    """One-line human-readable summary per tool type."""
+    if not output.success:
+        return f"Error: {output.error or 'unknown'}"
+    data = output.data
+    if name == "patient_summary":
+        demo = data.get("demographics", {})
+        n_cond = len(data.get("conditions", []))
+        n_allergy = len(data.get("allergies", []))
+        gender = demo.get("gender", "?")[0].upper() if demo.get("gender") else "?"
+        return f"{gender}, {n_cond} conditions, {n_allergy} allergies"
+    if name == "medications":
+        meds = data.get("medications", [])
+        return f"{len(meds)} active medications"
+    if name == "vitals":
+        readings = data.get("vitals", [])
+        if readings:
+            latest = readings[0] if isinstance(readings[0], dict) else {}
+            bp = latest.get("blood_pressure", "")
+            hr = latest.get("heart_rate", "")
+            parts = []
+            if bp:
+                parts.append(f"BP {bp}")
+            if hr:
+                parts.append(f"HR {hr}")
+            return f"Last vitals: {', '.join(parts)}" if parts else f"{len(readings)} readings"
+        return "No vitals on file"
+    if name == "drug_interactions":
+        interactions = data.get("interactions", [])
+        major = [i for i in interactions if i.get("severity") == "major"]
+        return f"{len(major)} major, {len(interactions)} total interactions"
+    if name == "triage_urgency":
+        urgency = data.get("urgency", data.get("level", "unknown"))
+        return f"Urgency: {urgency}"
+    if name == "encounters":
+        encounters = data.get("encounters", [])
+        return f"{len(encounters)} recent encounters"
+    if name == "providers":
+        providers = data.get("providers", [])
+        return f"{len(providers)} providers"
+    if name == "appointments":
+        appts = data.get("appointments", [])
+        return f"{len(appts)} upcoming appointments"
+    return "Data retrieved"
 
 
 async def execute_tools(state: dict[str, Any]) -> dict[str, Any]:
@@ -154,13 +200,35 @@ async def execute_tools(state: dict[str, Any]) -> dict[str, Any]:
     all_results = {**phase1_results, **phase2_results}
     tool_results: list[dict[str, Any]] = []
     tools_called: list[str] = []
+    tool_details: list[dict[str, Any]] = []
+    system_errors: list[SystemError] = list(state.get("system_errors", []))
+
     for name in tool_names:
         output = all_results.get(name)
         if output:
             tools_called.append(name)
             tool_results.append(output.model_dump())
+            tool_details.append(
+                {
+                    "tool_name": name,
+                    "success": output.success,
+                    "error": output.error,
+                    "data_summary": _summarize_tool_data(name, output),
+                    "source_references": output.source_references,
+                }
+            )
+            if not output.success:
+                system_errors.append(
+                    SystemError(
+                        error_type="tool_failure",
+                        node="execute_tools",
+                        message=f"Tool '{name}' failed: {output.error or 'unknown error'}",
+                    )
+                )
 
     return {
         "tool_results": tool_results,
         "tools_called": tools_called,
+        "tool_details": tool_details,
+        "system_errors": system_errors,
     }

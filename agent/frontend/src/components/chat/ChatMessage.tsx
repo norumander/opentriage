@@ -32,7 +32,12 @@ export const ChatMessage = memo(function ChatMessage({ message, onFeedback }: Ch
               <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-slate-600" />
               Processing...
             </div>
-            {message.nodeStatuses && <StreamingIndicator nodeStatuses={message.nodeStatuses} />}
+            {message.nodeStatuses && (
+              <StreamingIndicator
+                nodeStatuses={message.nodeStatuses}
+                toolDetails={message.toolDetails}
+              />
+            )}
           </div>
         ) : message.triageResponse ? (
           <TriageResult
