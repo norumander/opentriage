@@ -5,6 +5,8 @@ import { TriageWebSocket, type WsState } from "@/lib/ws";
 import { getWsBaseUrl } from "@/lib/api";
 import type {
   QueryClassification,
+  SystemError,
+  ToolDetail,
   TriageResponse,
   WebSocketMessage,
   NodeStatus,
@@ -12,6 +14,7 @@ import type {
 
 interface UseWebSocketOptions {
   onNodeUpdate: (messageId: string, node: string, status: NodeStatus) => void;
+  onToolDetails?: (messageId: string, toolDetails: ToolDetail[]) => void;
   onComplete: (messageId: string, response: TriageResponse) => void;
   onError: (messageId: string, error: string) => void;
 }
@@ -21,7 +24,7 @@ interface UseWebSocketOptions {
  * Accumulates node outputs during streaming and reconstructs
  * the TriageResponse from the final complete message.
  */
-export function useWebSocket({ onNodeUpdate, onComplete, onError }: UseWebSocketOptions) {
+export function useWebSocket({ onNodeUpdate, onToolDetails, onComplete, onError }: UseWebSocketOptions) {
   const [wsState, setWsState] = useState<WsState>("disconnected");
   const wsRef = useRef<TriageWebSocket | null>(null);
   const activeMessageRef = useRef<string | null>(null);
@@ -46,12 +49,21 @@ export function useWebSocket({ onNodeUpdate, onComplete, onError }: UseWebSocket
         const classifyData = nodeDataRef.current["classify"] ?? {};
         const verifyData = nodeDataRef.current["verify_inline"] ?? {};
         const verifyLlmData = nodeDataRef.current["verify_llm"] ?? {};
+        const execToolsData = nodeDataRef.current["execute_tools"] ?? {};
 
         const findings = [
           ...((verifyData.verification_findings ?? []) as TriageResponse["verification_findings"]),
           ...((verifyLlmData.verification_findings ??
             []) as TriageResponse["verification_findings"]),
         ];
+
+        // Merge system_errors from execute_tools and verify_llm
+        const systemErrors: SystemError[] = [
+          ...((execToolsData.system_errors ?? []) as SystemError[]),
+          ...((verifyLlmData.system_errors ?? []) as SystemError[]),
+        ];
+
+        const toolDetails = (execToolsData.tool_details ?? []) as ToolDetail[];
 
         const response: TriageResponse = {
           response: (synthData.response as string) ?? "",
@@ -61,6 +73,9 @@ export function useWebSocket({ onNodeUpdate, onComplete, onError }: UseWebSocket
             (verifyLlmData.confidence as number) ?? (verifyData.confidence as number) ?? 0,
           blocked: (synthData.blocked as boolean) ?? false,
           verification_findings: findings,
+          system_errors: systemErrors,
+          confidence_assessed: (verifyLlmData.confidence_assessed as boolean) ?? true,
+          tool_details: toolDetails,
           latency_ms: 0,
           node_timings: { ...nodeTimingsRef.current },
           token_usage: (message.data.token_usage as Record<string, number>) ?? {},
@@ -82,12 +97,20 @@ export function useWebSocket({ onNodeUpdate, onComplete, onError }: UseWebSocket
         nodeTimingsRef.current[message.node] = Math.round(elapsed);
         nodeDataRef.current[message.node] = message.data;
         onNodeUpdate(messageId, message.node, "complete");
+
+        // Surface tool details during streaming when execute_tools completes
+        if (message.node === "execute_tools" && onToolDetails) {
+          const details = (message.data.tool_details ?? []) as ToolDetail[];
+          if (details.length > 0) {
+            onToolDetails(messageId, details);
+          }
+        }
       } else if (message.status === "error") {
         onNodeUpdate(messageId, message.node, "error");
         onError(messageId, (message.data.error as string) ?? "Pipeline error");
       }
     },
-    [onNodeUpdate, onComplete, onError],
+    [onNodeUpdate, onToolDetails, onComplete, onError],
   );
 
   const getOrCreateWs = useCallback(() => {

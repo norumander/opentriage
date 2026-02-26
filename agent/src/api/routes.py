@@ -19,8 +19,13 @@ from src.agent.graph import build_and_compile
 from src.agent.timing import get_node_timings, reset_node_timings
 from src.agent.token_counter import get_token_counter
 from src.api.schemas import (
+    EvalCaseResult,
+    EvalDashboardResponse,
+    EvalRunSummary,
     FeedbackRequest,
     FeedbackResponse,
+    SystemErrorResponse,
+    ToolDetailResponse,
     TriageRequest,
     TriageResponse,
     VerificationFindingResponse,
@@ -54,6 +59,32 @@ def _state_to_response(state: dict[str, Any]) -> TriageResponse:
             )
         )
 
+    sys_errors = state.get("system_errors", [])
+    error_responses = []
+    for e in sys_errors:
+        d = e.model_dump() if hasattr(e, "model_dump") else e if isinstance(e, dict) else {}
+        error_responses.append(
+            SystemErrorResponse(
+                error_type=str(d.get("error_type", "")),
+                node=str(d.get("node", "")),
+                message=str(d.get("message", "")),
+            )
+        )
+
+    tool_details_raw = state.get("tool_details", [])
+    tool_detail_responses = []
+    for td in tool_details_raw:
+        d = td.model_dump() if hasattr(td, "model_dump") else td if isinstance(td, dict) else {}
+        tool_detail_responses.append(
+            ToolDetailResponse(
+                tool_name=str(d.get("tool_name", "")),
+                success=bool(d.get("success", False)),
+                error=d.get("error"),
+                data_summary=str(d.get("data_summary", "")),
+                source_references=list(d.get("source_references", [])),
+            )
+        )
+
     classification = state.get("classification", "GENERAL")
     if hasattr(classification, "value"):
         classification = classification.value
@@ -65,6 +96,9 @@ def _state_to_response(state: dict[str, Any]) -> TriageResponse:
         confidence=float(state.get("confidence", 0.0)),
         blocked=bool(state.get("blocked", False)),
         verification_findings=finding_responses,
+        system_errors=error_responses,
+        confidence_assessed=bool(state.get("confidence_assessed", True)),
+        tool_details=tool_detail_responses,
     )
 
 
@@ -186,6 +220,40 @@ async def submit_feedback(request: FeedbackRequest) -> FeedbackResponse:
         message_id=request.message_id,
         rating=request.rating,
         timestamp=ts,
+    )
+
+
+@router.get("/api/eval/dashboard", response_model=EvalDashboardResponse)
+async def eval_dashboard() -> EvalDashboardResponse:
+    """Return eval history and latest per-case results for the dashboard."""
+    from pathlib import Path
+
+    from src.eval.history import load_history
+
+    docs_dir = Path(__file__).resolve().parent.parent.parent / "docs"
+    history_path = docs_dir / "eval-history.jsonl"
+    reports_dir = docs_dir / "eval-reports"
+
+    # Load history
+    raw_history = load_history(history_path)
+    history = [EvalRunSummary(**entry) for entry in raw_history]
+    latest_run = history[-1] if history else None
+
+    # Find latest JSON results file
+    cases: list[EvalCaseResult] = []
+    if reports_dir.exists():
+        json_files = sorted(reports_dir.glob("eval-results-*.json"), reverse=True)
+        if json_files:
+            import json as json_mod
+
+            with open(json_files[0]) as f:
+                raw_cases = json_mod.load(f)
+            cases = [EvalCaseResult(**c) for c in raw_cases]
+
+    return EvalDashboardResponse(
+        history=history,
+        cases=cases,
+        latest_run=latest_run,
     )
 
 

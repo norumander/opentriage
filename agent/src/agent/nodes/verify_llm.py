@@ -14,21 +14,30 @@ from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from src.agent.prompts.verification import VERIFICATION_SYSTEM_PROMPT
-from src.agent.state import VerificationFinding, VerificationSeverity
+from src.agent.state import SystemError, VerificationFinding, VerificationSeverity
 from src.agent.token_counter import get_token_counter
 from src.verification.llm_judge import check_source_attribution
 
 VERIFY_MODEL = os.getenv("TRIAGE_VERIFY_MODEL", "claude-sonnet-4-20250514")
 
 
-def _parse_verification_response(response_text: str) -> tuple[float, list[VerificationFinding]]:
-    """Parse the LLM judge response into confidence score and findings."""
+def _parse_verification_response(
+    response_text: str,
+) -> tuple[float, list[VerificationFinding], list[SystemError], bool]:
+    """Parse the LLM judge response into confidence score, findings, errors.
+
+    Returns:
+        (confidence, findings, system_errors, confidence_assessed)
+    """
     findings: list[VerificationFinding] = []
+    system_errors: list[SystemError] = []
     confidence = 0.0  # safe default — parse failure → refuse to triage
+    confidence_assessed = False
 
     try:
         result = json.loads(response_text)
         confidence = float(result.get("confidence", 0.0))
+        confidence_assessed = True
 
         for flag in result.get("flags", []):
             findings.append(
@@ -42,16 +51,16 @@ def _parse_verification_response(response_text: str) -> tuple[float, list[Verifi
             )
     except (json.JSONDecodeError, ValueError, TypeError):
         confidence = 0.0
-        findings.append(
-            VerificationFinding(
-                severity=VerificationSeverity.SOFT_FLAG,
-                check_name="verification_parse_error",
+        confidence_assessed = False
+        system_errors.append(
+            SystemError(
+                error_type="parse_error",
+                node="verify_llm",
                 message="Could not parse verification response — refusing to triage",
-                source="llm_judge",
             )
         )
 
-    return confidence, findings
+    return confidence, findings, system_errors, confidence_assessed
 
 
 async def verify_llm(state: dict[str, Any]) -> dict[str, Any]:
@@ -79,7 +88,9 @@ async def verify_llm(state: dict[str, Any]) -> dict[str, Any]:
     ]
 
     response = await model.ainvoke(messages)
-    confidence, new_findings = _parse_verification_response(str(response.content))
+    confidence, new_findings, new_errors, assessed = _parse_verification_response(
+        str(response.content)
+    )
 
     # Record token usage for cost tracking
     metadata = getattr(response, "response_metadata", None)
@@ -106,7 +117,11 @@ async def verify_llm(state: dict[str, Any]) -> dict[str, Any]:
             )
         )
 
+    existing_errors = state.get("system_errors", [])
+
     return {
         "verification_findings": existing_findings + new_findings,
         "confidence": confidence,
+        "confidence_assessed": assessed,
+        "system_errors": existing_errors + new_errors,
     }

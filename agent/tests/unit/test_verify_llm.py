@@ -101,7 +101,7 @@ class TestVerifyLlmNode:
 
     @pytest.mark.asyncio
     async def test_parse_failure_sets_confidence_zero(self) -> None:
-        """When LLM returns unparseable response, confidence must be 0.0."""
+        """When LLM returns unparseable response, confidence must be 0.0 with SystemError."""
         mock_response = AsyncMock()
         mock_response.content = "NOT VALID JSON AT ALL"
         mock_response.response_metadata = {"usage": {"input_tokens": 100, "output_tokens": 50}}
@@ -115,8 +115,10 @@ class TestVerifyLlmNode:
             result = await verify_llm(_make_state())
 
         assert result["confidence"] == 0.0
-        parse_findings = [
-            f for f in result["verification_findings"] if f.check_name == "verification_parse_error"
+        assert result["confidence_assessed"] is False
+        # Parse failure now produces a SystemError, not a VerificationFinding
+        parse_errors = [
+            e for e in result["system_errors"] if e.error_type == "parse_error"
         ]
-        assert len(parse_findings) == 1
-        assert parse_findings[0].severity == VerificationSeverity.SOFT_FLAG
+        assert len(parse_errors) == 1
+        assert "parse" in parse_errors[0].message.lower()

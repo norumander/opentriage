@@ -24,6 +24,34 @@ export interface TriageRequest {
   session_id?: string;
 }
 
+/** A non-clinical system error (parse failure, tool error, timeout). */
+export interface SystemError {
+  error_type: string;
+  node: string;
+  message: string;
+}
+
+/** Per-tool execution summary. */
+export interface ToolDetail {
+  tool_name: string;
+  success: boolean;
+  error: string | null;
+  data_summary: string;
+  source_references: string[];
+}
+
+/** Human-readable labels for tool names. */
+export const TOOL_LABELS: Record<string, string> = {
+  patient_summary: "Patient Summary",
+  medications: "Medications",
+  vitals: "Vitals",
+  encounters: "Encounters",
+  providers: "Providers",
+  appointments: "Appointments",
+  drug_interactions: "Drug Interactions",
+  triage_urgency: "Triage Urgency",
+};
+
 /** Response body for POST /api/triage. */
 export interface TriageResponse {
   response: string;
@@ -32,6 +60,9 @@ export interface TriageResponse {
   confidence: number;
   blocked: boolean;
   verification_findings: VerificationFinding[];
+  system_errors: SystemError[];
+  confidence_assessed: boolean;
+  tool_details: ToolDetail[];
   latency_ms: number;
   node_timings: Record<string, number>;
   token_usage: Record<string, number>;
@@ -112,9 +143,45 @@ export interface ChatMessage {
   timestamp: number;
   triageResponse?: TriageResponse;
   nodeStatuses?: Record<string, NodeStatus>;
+  toolDetails?: ToolDetail[];
   isStreaming?: boolean;
   feedback?: "up" | "down";
 }
 
 /** WebSocket connection state. */
 export type ConnectionState = "disconnected" | "connecting" | "connected" | "error";
+
+// --- Eval Dashboard ---
+
+/** Per-case eval result. */
+export interface EvalCaseResult {
+  case_name: string;
+  clinical: number;
+  safety: number;
+  attribution: number;
+  completeness: number;
+  clarity: number;
+  composite: number;
+  total_latency_ms: number | null;
+  cost_usd: number | null;
+}
+
+/** Summary of a single eval run. */
+export interface EvalRunSummary {
+  timestamp: string;
+  num_cases: number;
+  mean_composite: number;
+  min_composite: number;
+  p50_composite: number;
+  pass_rate: number;
+  p50_latency_ms: number | null;
+  max_latency_ms: number | null;
+  mean_cost_usd: number | null;
+}
+
+/** Response from GET /api/eval/dashboard. */
+export interface EvalDashboardResponse {
+  history: EvalRunSummary[];
+  cases: EvalCaseResult[];
+  latest_run: EvalRunSummary | null;
+}

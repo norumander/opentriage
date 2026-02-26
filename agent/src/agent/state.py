@@ -42,6 +42,14 @@ class VerificationFinding(BaseModel):
     source: str = Field(default="", description="inline or llm_judge")
 
 
+class SystemError(BaseModel):
+    """A non-clinical error from tool failures, parse errors, or timeouts."""
+
+    error_type: str = Field(description="parse_error, tool_failure, or timeout")
+    node: str = Field(description="Which pipeline node produced this error")
+    message: str = Field(description="Human-readable error description")
+
+
 class AgentState(TypedDict, total=False):
     """State dict passed through every node in the LangGraph pipeline.
 
@@ -68,11 +76,16 @@ class AgentState(TypedDict, total=False):
     # --- Execute Tools ---
     tool_results: list[dict[str, Any]]
     tools_called: list[str]
+    tool_details: list[dict[str, Any]]
 
     # --- Verify ---
     verification_findings: list[VerificationFinding]
     has_hard_block: bool
     confidence: float
+    confidence_assessed: bool
+
+    # --- System ---
+    system_errors: list[SystemError]
 
     # --- Synthesize ---
     response: str

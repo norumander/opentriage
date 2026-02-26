@@ -10,6 +10,9 @@ const normalResponse: TriageResponse = {
   confidence: 0.85,
   blocked: false,
   verification_findings: [],
+  system_errors: [],
+  confidence_assessed: true,
+  tool_details: [],
   latency_ms: 2340,
   node_timings: {},
   token_usage: { input_tokens: 3200, output_tokens: 450 },
@@ -29,6 +32,9 @@ const blockedResponse: TriageResponse = {
       message: "Prompt injection detected",
     },
   ],
+  system_errors: [],
+  confidence_assessed: true,
+  tool_details: [],
   latency_ms: 50,
   node_timings: {},
   token_usage: {},
@@ -95,5 +101,64 @@ describe("TriageResult", () => {
   it("shows medium confidence for 65%", () => {
     render(<TriageResult response={responseWithFindings} />);
     expect(screen.getByText(/Medium.*65%/)).toBeInTheDocument();
+  });
+
+  it("shows Not Assessed badge when confidence not assessed", () => {
+    const unassessedResponse: TriageResponse = {
+      ...normalResponse,
+      confidence: 0,
+      confidence_assessed: false,
+      system_errors: [
+        {
+          error_type: "parse_error",
+          node: "verify_llm",
+          message: "Could not parse verification response",
+        },
+      ],
+    };
+    render(<TriageResult response={unassessedResponse} />);
+    expect(screen.getByText("Not Assessed")).toBeInTheDocument();
+    expect(screen.queryByText(/Low.*0%/)).not.toBeInTheDocument();
+  });
+
+  it("renders system errors distinctly from findings", () => {
+    const errorResponse: TriageResponse = {
+      ...normalResponse,
+      system_errors: [
+        {
+          error_type: "tool_failure",
+          node: "execute_tools",
+          message: "Tool 'vitals' failed: timeout",
+        },
+      ],
+    };
+    render(<TriageResult response={errorResponse} />);
+    expect(screen.getByText("System Issues")).toBeInTheDocument();
+    expect(screen.getByText(/Tool 'vitals' failed/)).toBeInTheDocument();
+    expect(screen.getByText("[tool_failure]")).toBeInTheDocument();
+  });
+
+  it("renders tool details in collapsible panel", () => {
+    const detailsResponse: TriageResponse = {
+      ...normalResponse,
+      tool_details: [
+        {
+          tool_name: "patient_summary",
+          success: true,
+          error: null,
+          data_summary: "F, 2 conditions, 1 allergies",
+          source_references: [],
+        },
+        {
+          tool_name: "medications",
+          success: true,
+          error: null,
+          data_summary: "3 active medications",
+          source_references: [],
+        },
+      ],
+    };
+    render(<TriageResult response={detailsResponse} />);
+    expect(screen.getByText("Data Sources")).toBeInTheDocument();
   });
 });

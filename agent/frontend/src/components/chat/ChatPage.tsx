@@ -23,6 +23,7 @@ export function ChatPage() {
     addAgentMessage,
     setAgentResponse,
     setNodeStatus,
+    setToolDetails,
     setError,
     setFeedback,
   } = useChat();
@@ -34,6 +35,7 @@ export function ChatPage() {
 
   const { wsState, sendQuery: sendWs } = useWebSocket({
     onNodeUpdate: setNodeStatus,
+    onToolDetails: setToolDetails,
     onComplete: setAgentResponse,
     onError: setError,
   });

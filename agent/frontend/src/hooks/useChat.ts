@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useReducer } from "react";
-import type { ChatMessage, TriageResponse, NodeStatus } from "@/lib/types";
+import type { ChatMessage, ToolDetail, TriageResponse, NodeStatus } from "@/lib/types";
 
 /** Actions that modify chat state. */
 export type ChatAction =
@@ -12,6 +12,7 @@ export type ChatAction =
   | { type: "SET_AGENT_CONTENT"; id: string; content: string }
   | { type: "SET_STREAMING"; id: string; isStreaming: boolean }
   | { type: "SET_NODE_STATUS"; id: string; node: string; status: NodeStatus }
+  | { type: "SET_TOOL_DETAILS"; id: string; toolDetails: ToolDetail[] }
   | { type: "SET_ERROR"; id: string; error: string }
   | { type: "SET_FEEDBACK"; id: string; feedback: "up" | "down" }
   | { type: "CLEAR_MESSAGES" };
@@ -117,6 +118,14 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         ),
       };
 
+    case "SET_TOOL_DETAILS":
+      return {
+        ...state,
+        messages: state.messages.map((msg) =>
+          msg.id === action.id ? { ...msg, toolDetails: action.toolDetails } : msg,
+        ),
+      };
+
     case "SET_ERROR":
       return {
         ...state,
@@ -167,6 +176,10 @@ export function useChat() {
     dispatch({ type: "SET_NODE_STATUS", id, node, status });
   }, []);
 
+  const setToolDetails = useCallback((id: string, toolDetails: ToolDetail[]) => {
+    dispatch({ type: "SET_TOOL_DETAILS", id, toolDetails });
+  }, []);
+
   const setError = useCallback((id: string, error: string) => {
     dispatch({ type: "SET_ERROR", id, error });
   }, []);
@@ -186,6 +199,7 @@ export function useChat() {
     addAgentMessage,
     setAgentResponse,
     setNodeStatus,
+    setToolDetails,
     setError,
     setFeedback,
     clearMessages,

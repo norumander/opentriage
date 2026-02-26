@@ -6,6 +6,7 @@
 
 import type {
   ErrorResponse,
+  EvalDashboardResponse,
   FeedbackRequest,
   FeedbackResponse,
   HealthResponse,
@@ -51,7 +52,9 @@ function isTriageResponse(data: unknown): data is TriageResponse {
     typeof obj.response === "string" &&
     Array.isArray(obj.citations) &&
     typeof obj.confidence === "number" &&
-    typeof obj.blocked === "boolean"
+    typeof obj.blocked === "boolean" &&
+    Array.isArray(obj.system_errors) &&
+    Array.isArray(obj.tool_details)
   );
 }
 
@@ -84,6 +87,12 @@ export async function healthCheck(): Promise<HealthResponse> {
 /** Returns the configured API base URL. */
 export function getApiBaseUrl(): string {
   return API_BASE;
+}
+
+/** GET /api/eval/dashboard — fetch eval dashboard data. */
+export async function getEvalDashboard(): Promise<EvalDashboardResponse> {
+  const response = await fetch(`${API_BASE}/api/eval/dashboard`);
+  return handleResponse<EvalDashboardResponse>(response);
 }
 
 /** Returns the configured WebSocket base URL. */
