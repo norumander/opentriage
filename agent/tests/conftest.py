@@ -93,14 +93,14 @@ def sample_medications() -> list[dict[str, Any]]:
             "rxnorm_code": "860975",
             "dosage": "500mg twice daily",
             "status": "active",
-            "fhir_id": "med-001",
+            "fhir_id": "c1a9d4e6-8b72-4f35-a9c1-5d6e7f8a9b0c",
         },
         {
             "name": "Lisinopril 10mg",
             "rxnorm_code": "314076",
             "dosage": "10mg once daily",
             "status": "active",
-            "fhir_id": "med-002",
+            "fhir_id": "d2b8e5f7-9c83-4046-b0d2-6e7f8a9b0c1d",
         },
     ]
 
@@ -114,6 +114,6 @@ def sample_allergies() -> list[dict[str, Any]]:
             "reaction": "Anaphylaxis",
             "severity": "high",
             "status": "active",
-            "fhir_id": "allergy-001",
+            "fhir_id": "b7d2e9f1-4a83-4c56-9d12-3e4f5a6b7c8d",
         },
     ]

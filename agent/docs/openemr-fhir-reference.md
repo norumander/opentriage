@@ -190,6 +190,98 @@ All responses follow FHIR R4 Bundle format:
 
 Single resource requests return the resource directly (not wrapped in Bundle).
 
+## Running with Real OpenEMR Data
+
+By default the deployed backend uses `USE_MOCK_FHIR=true`, which returns
+synthetic FHIR fixtures for a single demo patient. To switch to a live
+OpenEMR instance:
+
+### Prerequisites
+
+- OpenEMR instance accessible over the network (local Docker, VPS, or cloud)
+- FHIR API enabled in OpenEMR (Administration → Globals → Connectors)
+- Network path from the backend (Railway / localhost) to the OpenEMR host
+
+### Step-by-Step
+
+```bash
+# 1. Start OpenEMR (skip if already running)
+cd docker/development-easy && docker compose up -d --wait
+
+# 2. Register an OAuth2 client and generate RSA keys
+cd agent
+python -m scripts.bootstrap_fhir --base-url http://localhost:8300
+
+# 3. Enable the client in the database (required — new clients are disabled)
+#    The bootstrap script prints the exact SQL command, e.g.:
+docker compose exec mysql mariadb -u openemr -popenemr openemr \
+  -e "UPDATE oauth_clients SET is_enabled=1 WHERE client_name='OpenTriage Agent';"
+
+# 4. Seed test data (creates Jane TestPatient with conditions, meds, vitals)
+python -m scripts.seed_test_data --base-url http://localhost:8300
+
+# 5. Copy the patient UUID from the seed output and update .env:
+#    FHIR_BASE_URL=https://localhost:9300/apis/default/fhir
+#    FHIR_CLIENT_ID=<from bootstrap output>
+#    FHIR_PRIVATE_KEY_PATH=keys/private.pem
+#    FHIR_TOKEN_URL=https://localhost:9300/oauth2/default/token
+#    FHIR_VERIFY_TLS=false
+#    USE_MOCK_FHIR=false
+
+# 6. Verify the connection
+curl -k https://localhost:9300/apis/default/fhir/metadata | python -m json.tool | head -5
+
+# 7. Start the backend
+uvicorn src.api.main:app --reload --port 8080
+```
+
+### For Production / Railway Deployment
+
+If the OpenEMR instance is publicly accessible (e.g., `https://emr.example.com`):
+
+1. Set these environment variables in the Railway dashboard:
+   - `FHIR_BASE_URL=https://emr.example.com/apis/default/fhir`
+   - `FHIR_CLIENT_ID=<your client id>`
+   - `FHIR_PRIVATE_KEY_PATH` — or upload the private key and set the path
+   - `FHIR_TOKEN_URL=https://emr.example.com/oauth2/default/token`
+   - `FHIR_VERIFY_TLS=true`
+   - `USE_MOCK_FHIR=false`
+2. Update `SamplePatients.tsx` patient IDs to match real patient UUIDs
+3. Redeploy
+
+If OpenEMR runs on localhost, you need a tunnel (e.g., ngrok, Cloudflare Tunnel)
+or deploy OpenEMR to a cloud host.
+
+### Frontend Patient IDs
+
+The sample patients in `frontend/src/components/patient/SamplePatients.tsx`
+have hardcoded UUIDs. When using real OpenEMR, replace them with actual
+patient UUIDs from the FHIR server:
+
+```bash
+# List patients in OpenEMR
+curl -k -H "Authorization: Bearer <token>" \
+  https://localhost:9300/apis/default/fhir/Patient?_count=10
+```
+
+### What the Seed Script Creates
+
+`scripts/seed_test_data.py` creates one patient (Jane TestPatient) with:
+
+| Resource            | Details                                             |
+|---------------------|-----------------------------------------------------|
+| Patient             | Jane Marie TestPatient, 47F, Anytown MA, MRN-100001 |
+| Condition (×2)      | Type 2 diabetes mellitus, Essential hypertension     |
+| AllergyIntolerance  | Penicillin — high criticality, anaphylaxis history   |
+| MedicationRequest (×2) | Metformin 500mg BID, Lisinopril 10mg QD           |
+| Observation (×3)    | BP 138/88 mmHg, HR 78/min                           |
+
+The other four demo patients (Emily Park, Robert Chen, Maria Santos,
+David Okafor) are frontend-only labels — the mock backend returns the
+same Jane TestPatient data regardless of which patient UUID is sent.
+To use all five patients with real data, you'd need to create them in
+OpenEMR and extend `seed_test_data.py`.
+
 ## Key Implementation Notes
 
 - OpenEMR uses UUIDs for all FHIR resource IDs

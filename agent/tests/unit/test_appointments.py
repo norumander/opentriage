@@ -28,7 +28,7 @@ class TestAppointmentsTool:
         appt = result.data["appointments"][0]
         assert appt["status"] == "booked"
         assert appt["type"] == "Follow-up visit"
-        assert appt["provider"] == "Dr. Smith"
+        assert appt["provider"] == "Dr. Robert Smith"
         assert "glucose log" in appt["instructions"].lower()
 
     @pytest.mark.asyncio
@@ -45,5 +45,5 @@ class TestAppointmentsTool:
         tool = AppointmentsTool(fhir_client=mock_fhir_client)
         result = await tool.execute(ToolInput(patient_id="946da617-1234-5678-9abc-def012345678"))
 
-        assert "Appointment/appt-001" in result.source_references
-        assert "Appointment/appt-002" in result.source_references
+        assert "Appointment/a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d" in result.source_references
+        assert "Appointment/b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e" in result.source_references

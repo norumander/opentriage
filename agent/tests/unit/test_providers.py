@@ -36,5 +36,5 @@ class TestProvidersTool:
         tool = ProvidersTool(fhir_client=mock_fhir_client)
         result = await tool.execute(ToolInput(patient_id="946da617-1234-5678-9abc-def012345678"))
 
-        assert "Practitioner/pract-001" in result.source_references
-        assert "Practitioner/pract-002" in result.source_references
+        assert "Practitioner/e3b0c442-98fc-1c14-b39f-7f8a9b0c1d2e" in result.source_references
+        assert "Practitioner/f4c1d553-a7e2-4b89-c1d3-8e9f0a1b2c3d" in result.source_references

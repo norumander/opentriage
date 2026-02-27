@@ -28,13 +28,13 @@ class TestEncountersTool:
         enc = result.data["encounters"][0]
         assert enc["type"] == "Office visit"
         assert enc["status"] == "finished"
-        assert enc["provider"] == "Dr. Smith"
-        assert enc["fhir_id"] == "enc-001"
+        assert enc["provider"] == "Dr. Robert Smith"
+        assert enc["fhir_id"] == "f4c7d8e9-0a1b-4c2d-e3f4-5a6b7c8d9e0f"
 
     @pytest.mark.asyncio
     async def test_source_references(self, mock_fhir_client) -> None:  # type: ignore[no-untyped-def]
         tool = EncountersTool(fhir_client=mock_fhir_client)
         result = await tool.execute(ToolInput(patient_id="946da617-1234-5678-9abc-def012345678"))
 
-        assert "Encounter/enc-001" in result.source_references
-        assert "Encounter/enc-002" in result.source_references
+        assert "Encounter/f4c7d8e9-0a1b-4c2d-e3f4-5a6b7c8d9e0f" in result.source_references
+        assert "Encounter/a5d8e9f0-1b2c-4d3e-f4a5-6b7c8d9e0f1a" in result.source_references
