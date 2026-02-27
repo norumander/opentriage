@@ -27,6 +27,14 @@ verify_inline -> verify_llm -> rehydrate -> synthesize
 Conditional exits at each verification step for injection detection, out-of-scope
 filtering, hard-block safety alerts, and low-confidence escalation.
 
+**Multi-turn conversation history** with in-memory session store (TTL-based
+eviction). Prior turns are injected into classify and synthesize prompts for
+coherent follow-up responses.
+
+**Eval dashboard** at `/eval` — visualizes scored evaluation results across 60
+golden test cases with 5-dimension rubric scoring (clinical accuracy, safety
+compliance, source attribution, completeness, clarity).
+
 ## Tech Stack
 
 | Layer          | Technology                     |
@@ -37,7 +45,7 @@ filtering, hard-block safety alerts, and low-confidence escalation.
 | Frontend       | Next.js 15, React 19, Tailwind |
 | FHIR client    | httpx + OAuth2 (JWT/RS384)     |
 | EHR system     | OpenEMR (Docker, included)     |
-| Testing        | pytest (296 tests), Vitest (47)|
+| Testing        | pytest (454 tests), Vitest (47)|
 | Quality        | ruff, mypy (strict), ESLint    |
 
 ## Quick Start
@@ -74,7 +82,7 @@ cp .env.example .env         # Add your ANTHROPIC_API_KEY
 # All agent tests (no Docker required — uses mocked FHIR/LLM)
 pytest -m "not eval and not live" -x
 
-# Golden file regression (52 cases)
+# Golden file regression (60 cases)
 pytest -m golden
 
 # Consistency / determinism tests
@@ -109,7 +117,7 @@ agent/                      # OpenTriage agent (all new code lives here)
   src/phi/                  # PHI tokenization
   tools/fhir/               # 8 FHIR tools (patient, meds, vitals, etc.)
   tools/external/           # OpenFDA drug interactions, triage urgency
-  tests/                    # 296 tests (unit, integration, golden, consistency)
+  tests/                    # 454 tests (unit, integration, golden, eval, consistency)
   frontend/                 # Next.js 15 chat UI (47 Vitest tests)
   docs/                     # Architecture, cost analysis, eval results
 docker/development-easy/    # OpenEMR Docker environment
@@ -128,20 +136,29 @@ docker/development-easy/    # OpenEMR Docker environment
 
 | Category            | Count | Notes                          |
 |---------------------|-------|--------------------------------|
-| Unit tests          | 214+  | All nodes, tools, verification |
+| Unit tests          | 250+  | All nodes, tools, verification |
 | Integration tests   | 9     | Full graph with mocked LLM     |
-| Golden regression   | 52    | YAML cases, classification + urgency |
+| Golden regression   | 60    | YAML cases, classification + urgency |
+| Eval (LLM-as-judge) | 41   | Scored on 5-dimension rubric   |
 | Consistency tests   | 3     | Determinism across repeated runs|
 | PHI leakage audits  | 10    | Verify no raw PHI in LLM calls |
 | Live FHIR tests     | 7     | Against Docker OpenEMR         |
 | Frontend tests      | 47    | Vitest + React Testing Library |
 
+## Live Demo
+
+- **Frontend:** https://frontend-eta-virid-88.vercel.app
+- **API:** https://opentriage-api-production.up.railway.app
+
+The demo uses mocked FHIR data for a synthetic patient (Jane TestPatient). No real
+patient data is used or stored.
+
 ## Documentation
 
 - [`agent/CLAUDE.md`](agent/CLAUDE.md) — Development rules and safety requirements
 - [`agent/docs/architecture.md`](agent/docs/architecture.md) — System architecture
-- [`agent/docs/eval-results.md`](agent/docs/eval-results.md) — Evaluation metrics (52 golden cases)
-- [`agent/docs/cost-analysis.md`](agent/docs/cost-analysis.md) — Token budget and cost projections
+- [`agent/docs/eval-results.md`](agent/docs/eval-results.md) — Evaluation metrics and baselines
+- [`agent/docs/cost-analysis.md`](agent/docs/cost-analysis.md) — Token budget and cost projections (incl. 100K user projection)
 - [`agent/docs/openemr-fhir-reference.md`](agent/docs/openemr-fhir-reference.md) — FHIR endpoint reference
 - [`agent/docs/tool-schemas.md`](agent/docs/tool-schemas.md) — Tool I/O definitions
 - [`agent/CHANGELOG.md`](agent/CHANGELOG.md) — Milestone tracker
