@@ -165,7 +165,7 @@ describe("TriageResult", () => {
     expect(screen.getByText("[tool_failure]")).toBeInTheDocument();
   });
 
-  it("renders tool details in collapsible panel", () => {
+  it("renders tool details visibly with section header", () => {
     const detailsResponse: TriageResponse = {
       ...normalResponse,
       tool_details: [
@@ -186,7 +186,11 @@ describe("TriageResult", () => {
       ],
     };
     render(<TriageResult response={detailsResponse} />);
-    expect(screen.getByText("Data Sources")).toBeInTheDocument();
+    expect(screen.getByText("Data Retrieved")).toBeInTheDocument();
+    expect(screen.getByText("Patient Summary")).toBeInTheDocument();
+    expect(screen.getByText("Medications")).toBeInTheDocument();
+    expect(screen.getByText("F, 2 conditions, 1 allergies")).toBeInTheDocument();
+    expect(screen.getByText("3 active medications")).toBeInTheDocument();
   });
 
   it("renders CDS disclaimer", () => {

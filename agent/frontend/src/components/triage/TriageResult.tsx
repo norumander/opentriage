@@ -12,7 +12,6 @@ import { FindingsList } from "./FindingsList";
 import { SystemErrorsList } from "./SystemErrorsList";
 import { ToolDetailsList } from "./ToolDetailsList";
 import { MetricsPanel } from "@/components/metrics/MetricsPanel";
-import { CollapsiblePanel } from "@/components/shared/CollapsiblePanel";
 import { FeedbackButtons } from "./FeedbackButtons";
 
 interface TriageResultProps {
@@ -76,25 +75,33 @@ export function TriageResult({ response, messageId, currentFeedback, onFeedback 
           {urgency && (
             <div
               data-testid="urgency-banner"
-              className={`rounded-lg border-2 px-4 py-3 ${URGENCY_STYLES[urgency].bg} ${URGENCY_STYLES[urgency].border}`}
+              className={`flex items-center justify-between rounded-lg border-2 px-4 py-3 ${URGENCY_STYLES[urgency].bg} ${URGENCY_STYLES[urgency].border}`}
             >
-              <span className={`text-sm font-bold uppercase ${URGENCY_STYLES[urgency].text}`}>
-                {urgency}
-              </span>
-              {urgencySection?.content && (
-                <p className={`mt-1 text-sm ${URGENCY_STYLES[urgency].text}`}>
-                  {urgencySection.content.replace(/^[#\s*-]+/, "").split("\n")[0]}
-                </p>
-              )}
+              <div>
+                <span className={`text-sm font-bold uppercase ${URGENCY_STYLES[urgency].text}`}>
+                  {urgency}
+                </span>
+                {urgencySection?.content && (
+                  <p className={`mt-1 text-sm ${URGENCY_STYLES[urgency].text}`}>
+                    {urgencySection.content.replace(/^[#\s*-]+/, "").split("\n")[0]}
+                  </p>
+                )}
+              </div>
+              <ConfidenceBadge
+                confidence={response.confidence}
+                assessed={response.confidence_assessed ?? true}
+              />
             </div>
           )}
 
           <div className="flex flex-wrap items-center gap-2">
             <ClassificationTag classification={response.classification} />
-            <ConfidenceBadge
-              confidence={response.confidence}
-              assessed={response.confidence_assessed ?? true}
-            />
+            {!urgency && (
+              <ConfidenceBadge
+                confidence={response.confidence}
+                assessed={response.confidence_assessed ?? true}
+              />
+            )}
           </div>
 
           {contentSections.map((section) => (
@@ -128,9 +135,12 @@ export function TriageResult({ response, messageId, currentFeedback, onFeedback 
       {hasSystemErrors && <SystemErrorsList errors={response.system_errors} />}
 
       {hasToolDetails && (
-        <CollapsiblePanel title="Data Sources">
+        <div>
+          <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Data Retrieved
+          </h4>
           <ToolDetailsList details={response.tool_details} />
-        </CollapsiblePanel>
+        </div>
       )}
 
       <MetricsPanel response={response} />
