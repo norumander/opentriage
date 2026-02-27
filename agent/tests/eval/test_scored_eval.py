@@ -11,6 +11,7 @@ Requires ANTHROPIC_API_KEY.
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 import pytest
@@ -73,13 +74,15 @@ class TestScoredEval:
                 }
 
                 graph = build_and_compile()
+                wall_start = time.perf_counter()
                 state = await graph.ainvoke(initial)
+                wall_ms = (time.perf_counter() - wall_start) * 1000
                 response_text = state.get("response", "")
                 tool_results = state.get("tool_results", [])
 
-                # Capture timing
+                # Capture timing — use wall clock as fallback if node timings are 0
                 timings = get_node_timings()
-                total_ms = sum(timings.values())
+                total_ms = sum(timings.values()) or wall_ms
 
                 # Capture cost
                 totals = counter.get_totals()

@@ -8,7 +8,7 @@ from __future__ import annotations
 import logging
 import os
 from contextlib import asynccontextmanager
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
@@ -69,8 +69,10 @@ def create_app() -> FastAPI:
     application.include_router(router)
 
     @application.get("/health")
-    async def health_check() -> dict[str, str]:
-        return {"status": "healthy", "service": "opentriage"}
+    async def health_check() -> dict[str, Any]:
+        from src.api.health import check_health
+
+        return await check_health()
 
     return application
 

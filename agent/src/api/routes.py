@@ -6,8 +6,10 @@ WS   /ws/triage  — streaming triage with node-by-node updates
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
+import os
 import time
 import uuid
 from typing import Any
@@ -153,6 +155,7 @@ async def triage_ws(websocket: WebSocket) -> None:
     Message format: {"node": "sanitize", "status": "complete", "data": {...}}
     """
     await websocket.accept()
+    ws_timeout = float(os.getenv("WS_GRAPH_TIMEOUT_S", "30"))
 
     try:
         while True:
@@ -162,6 +165,11 @@ async def triage_ws(websocket: WebSocket) -> None:
             query = request.get("query", "")
             patient_id = request.get("patient_id", "")
 
+            # Reset instrumentation per message (HTTP handler does this too)
+            reset_node_timings()
+            counter = get_token_counter()
+            counter.reset()
+
             initial_state: dict[str, Any] = {
                 "query": query,
                 "patient_id": patient_id,
@@ -169,15 +177,27 @@ async def triage_ws(websocket: WebSocket) -> None:
 
             graph = build_and_compile()
 
-            async for event in graph.astream(initial_state, stream_mode="updates"):
-                for node_name, node_output in event.items():
-                    serialized = _serialize_node_output(node_output)
-                    msg = WebSocketMessage(
-                        node=node_name,
-                        status="complete",
-                        data=serialized,
-                    )
-                    await websocket.send_json(msg.model_dump())
+            try:
+                async with asyncio.timeout(ws_timeout):
+                    async for event in graph.astream(initial_state, stream_mode="updates"):
+                        for node_name, node_output in event.items():
+                            serialized = _serialize_node_output(node_output)
+                            msg = WebSocketMessage(
+                                node=node_name,
+                                status="complete",
+                                data=serialized,
+                            )
+                            await websocket.send_json(msg.model_dump())
+            except TimeoutError:
+                logger.warning("WebSocket graph execution timed out after %ss", ws_timeout)
+                await websocket.send_json(
+                    WebSocketMessage(
+                        node="error",
+                        status="error",
+                        data={"error": f"Triage timed out after {ws_timeout}s"},
+                    ).model_dump()
+                )
+                continue
 
             # Send terminal message
             await websocket.send_json(
