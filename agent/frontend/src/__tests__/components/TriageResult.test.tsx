@@ -3,8 +3,25 @@ import { render, screen } from "@testing-library/react";
 import { TriageResult } from "@/components/triage/TriageResult";
 import type { TriageResponse } from "@/lib/types";
 
+const sectionedResponse = [
+  "## Urgency Indicator",
+  "Emergent — immediate evaluation recommended.",
+  "",
+  "## Triage Assessment",
+  "Symptoms are consistent with **acute bronchitis**. Consider chest X-ray.",
+  "",
+  "## Key Findings",
+  "- Elevated temperature noted",
+  "",
+  "## Data Sources",
+  "- Patient demographics",
+  "",
+  "---",
+  "*This is decision support only. Clinical judgment should guide all actions.*",
+].join("\n");
+
 const normalResponse: TriageResponse = {
-  response: "Symptoms are consistent with **acute bronchitis**. Consider chest X-ray.",
+  response: sectionedResponse,
   citations: ["Condition/abc-123", "Observation/vitals-456"],
   classification: "SYMPTOM",
   confidence: 0.85,
@@ -74,10 +91,20 @@ describe("TriageResult", () => {
     expect(screen.getByText(/High.*85%/)).toBeInTheDocument();
   });
 
-  it("displays citations as FHIR resource IDs", () => {
+  it("displays citations as human-readable grouped labels", () => {
     render(<TriageResult response={normalResponse} />);
-    expect(screen.getByText("Condition/abc-123")).toBeInTheDocument();
-    expect(screen.getByText("Observation/vitals-456")).toBeInTheDocument();
+    expect(screen.getByText("Clinical Condition")).toBeInTheDocument();
+    expect(screen.getByText("Vital Sign / Observation")).toBeInTheDocument();
+    // Raw FHIR IDs should NOT appear
+    expect(screen.queryByText("Condition/abc-123")).not.toBeInTheDocument();
+    expect(screen.queryByText("Observation/vitals-456")).not.toBeInTheDocument();
+  });
+
+  it("shows urgency banner for emergent response", () => {
+    render(<TriageResult response={normalResponse} />);
+    const banner = screen.getByTestId("urgency-banner");
+    expect(banner).toBeInTheDocument();
+    expect(banner).toHaveTextContent(/emergent/i);
   });
 
   it("shows safety alert for blocked queries", () => {
@@ -160,5 +187,18 @@ describe("TriageResult", () => {
     };
     render(<TriageResult response={detailsResponse} />);
     expect(screen.getByText("Data Sources")).toBeInTheDocument();
+  });
+
+  it("renders CDS disclaimer", () => {
+    render(<TriageResult response={normalResponse} />);
+    expect(
+      screen.getByText(/Clinical judgment should guide all actions/),
+    ).toBeInTheDocument();
+  });
+
+  it("renders section cards with titles", () => {
+    render(<TriageResult response={normalResponse} />);
+    expect(screen.getByText("Triage Assessment")).toBeInTheDocument();
+    expect(screen.getByText("Key Findings")).toBeInTheDocument();
   });
 });
