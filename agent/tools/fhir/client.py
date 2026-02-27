@@ -7,6 +7,7 @@ configuration for communicating with the OpenEMR FHIR R4 API.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import time
@@ -79,18 +80,29 @@ class FhirClient:
         self._scopes = scopes or SMART_SCOPES
         self._access_token: str = ""
         self._token_expires_at: float = 0.0
+        self._token_lock: asyncio.Lock | None = None
 
     @property
     def uses_jwt_auth(self) -> bool:
         """Whether this client uses JWT bearer assertion auth."""
         return self._private_key_pem is not None
 
+    def _get_token_lock(self) -> asyncio.Lock:
+        """Lazily create the token refresh lock (must be in async context)."""
+        if self._token_lock is None:
+            self._token_lock = asyncio.Lock()
+        return self._token_lock
+
     async def _refresh_token(self, client: httpx.AsyncClient) -> None:
-        """Obtain or refresh the OAuth2 access token."""
-        if self._private_key_pem is not None:
-            await self._refresh_token_jwt(client)
-        else:
-            await self._refresh_token_simple(client)
+        """Obtain or refresh the OAuth2 access token (serialized)."""
+        async with self._get_token_lock():
+            # Double-check after acquiring lock — another coroutine may have refreshed
+            if self._token_is_valid():
+                return
+            if self._private_key_pem is not None:
+                await self._refresh_token_jwt(client)
+            else:
+                await self._refresh_token_simple(client)
 
     async def _refresh_token_jwt(self, client: httpx.AsyncClient) -> None:
         """JWT bearer assertion flow (SMART Backend Services)."""

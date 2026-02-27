@@ -9,11 +9,14 @@ FHIR queries (parallel):
 from __future__ import annotations
 
 import asyncio
+import logging
 
 from pydantic import Field
 
 from tools.base import BaseTool, ToolInput, ToolOutput
 from tools.fhir.client import FhirClient
+
+logger = logging.getLogger(__name__)
 
 
 class PatientSummaryInput(ToolInput):
@@ -35,13 +38,38 @@ class PatientSummaryTool(BaseTool):
         patient_id = patient_input.patient_id
         references: list[str] = []
 
-        # Parallel FHIR requests — saves ~200-400ms vs sequential
-        patient, conditions_bundle, allergies_bundle = await asyncio.gather(
+        # Parallel FHIR requests with partial failure handling.
+        # Patient is required; Conditions and Allergies are optional.
+        patient_res, conditions_res, allergies_res = await asyncio.gather(
             self.fhir_client.get(f"Patient/{patient_id}"),
             self.fhir_client.get("Condition", params={"patient": patient_id}),
             self.fhir_client.get("AllergyIntolerance", params={"patient": patient_id}),
+            return_exceptions=True,
         )
+
+        # Patient is required — if it failed, the whole tool fails
+        if isinstance(patient_res, BaseException):
+            return ToolOutput(
+                tool_name=self.name,
+                success=False,
+                error=f"Patient lookup failed: {patient_res}",
+            )
+        patient = patient_res
         references.append(f"Patient/{patient_id}")
+
+        # Conditions are optional
+        if isinstance(conditions_res, BaseException):
+            logger.warning("Conditions fetch failed for %s: %s", patient_id, conditions_res)
+            conditions_bundle: dict = {}
+        else:
+            conditions_bundle = conditions_res
+
+        # Allergies are optional
+        if isinstance(allergies_res, BaseException):
+            logger.warning("Allergies fetch failed for %s: %s", patient_id, allergies_res)
+            allergies_bundle: dict = {}
+        else:
+            allergies_bundle = allergies_res
 
         conditions = []
         for entry in conditions_bundle.get("entry", []):
