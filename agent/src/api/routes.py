@@ -18,6 +18,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 
 from src.agent.graph import build_and_compile
+from src.agent.memory import ConversationTurn, add_turn, get_history
 from src.agent.timing import get_node_timings, reset_node_timings
 from src.agent.token_counter import get_token_counter
 from src.api.schemas import (
@@ -117,13 +118,43 @@ async def triage(request: TriageRequest) -> TriageResponse | JSONResponse:
         counter.reset()
         start = time.perf_counter()
 
+        # Load conversation history if session_id provided
+        conversation_history: list[dict[str, str]] = []
+        if request.session_id:
+            turns = get_history(request.session_id)
+            conversation_history = [
+                {
+                    "deidentified_query": t.deidentified_query,
+                    "classification": t.classification,
+                    "response_summary": t.response_summary,
+                }
+                for t in turns
+            ]
+
         initial_state: dict[str, Any] = {
             "query": request.query,
             "patient_id": request.patient_id,
+            "session_id": request.session_id or "",
+            "conversation_history": conversation_history,
         }
 
         graph = build_and_compile()
         final_state = await graph.ainvoke(initial_state)
+
+        # Persist turn to memory store
+        if request.session_id:
+            response_text = final_state.get("response", "")
+            add_turn(
+                request.session_id,
+                ConversationTurn(
+                    deidentified_query=final_state.get("deidentified_query", "")
+                    or request.query[:200],
+                    classification=str(
+                        getattr(final_state.get("classification", ""), "value", "GENERAL")
+                    ),
+                    response_summary=response_text[:200],
+                ),
+            )
 
         latency_ms = (time.perf_counter() - start) * 1000
         node_timings = get_node_timings()
@@ -164,23 +195,42 @@ async def triage_ws(websocket: WebSocket) -> None:
 
             query = request.get("query", "")
             patient_id = request.get("patient_id", "")
+            session_id = request.get("session_id", "")
 
             # Reset instrumentation per message (HTTP handler does this too)
             reset_node_timings()
             counter = get_token_counter()
             counter.reset()
 
+            # Load conversation history if session_id provided
+            conversation_history: list[dict[str, str]] = []
+            if session_id:
+                turns = get_history(session_id)
+                conversation_history = [
+                    {
+                        "deidentified_query": t.deidentified_query,
+                        "classification": t.classification,
+                        "response_summary": t.response_summary,
+                    }
+                    for t in turns
+                ]
+
             initial_state: dict[str, Any] = {
                 "query": query,
                 "patient_id": patient_id,
+                "session_id": session_id,
+                "conversation_history": conversation_history,
             }
 
             graph = build_and_compile()
+            final_ws_state: dict[str, Any] = {}
 
             try:
                 async with asyncio.timeout(ws_timeout):
                     async for event in graph.astream(initial_state, stream_mode="updates"):
                         for node_name, node_output in event.items():
+                            if isinstance(node_output, dict):
+                                final_ws_state.update(node_output)
                             serialized = _serialize_node_output(node_output)
                             msg = WebSocketMessage(
                                 node=node_name,
@@ -198,6 +248,21 @@ async def triage_ws(websocket: WebSocket) -> None:
                     ).model_dump()
                 )
                 continue
+
+            # Persist turn to memory store after streaming completes
+            if session_id:
+                response_text = final_ws_state.get("response", "")
+                add_turn(
+                    session_id,
+                    ConversationTurn(
+                        deidentified_query=final_ws_state.get("deidentified_query", "")
+                        or query[:200],
+                        classification=str(
+                            getattr(final_ws_state.get("classification", ""), "value", "GENERAL")
+                        ),
+                        response_summary=response_text[:200],
+                    ),
+                )
 
             # Send terminal message
             await websocket.send_json(

@@ -13,7 +13,8 @@ from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from src.agent.llm_retry import invoke_with_retry
-from src.agent.prompts.classification import CLASSIFICATION_SYSTEM_PROMPT
+from src.agent.memory import ConversationTurn, format_history_for_classify
+from src.agent.prompts.classification import build_classify_prompt
 from src.agent.state import QueryClassification, SystemError
 from src.agent.token_counter import get_token_counter
 
@@ -38,9 +39,22 @@ async def classify(state: dict[str, Any]) -> dict[str, Any]:
     """
     query = state.get("query", "")
 
+    # Build conversation context from history if available
+    history_dicts = state.get("conversation_history", [])
+    turns = [
+        ConversationTurn(
+            deidentified_query=h.get("deidentified_query", ""),
+            classification=h.get("classification", ""),
+            response_summary=h.get("response_summary", ""),
+        )
+        for h in history_dicts
+    ]
+    context = format_history_for_classify(turns)
+    system_prompt = build_classify_prompt(context)
+
     model = ChatAnthropic(model=CLASSIFY_MODEL, max_tokens=100)  # type: ignore[call-arg]
     messages = [
-        SystemMessage(content=CLASSIFICATION_SYSTEM_PROMPT),
+        SystemMessage(content=system_prompt),
         HumanMessage(content=f"Classify this query:\n\n{query}"),
     ]
 

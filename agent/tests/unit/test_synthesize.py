@@ -124,3 +124,40 @@ class TestSynthesizeNode:
             result = await synthesize(state)
 
         assert any(f.check_name == "prior_check" for f in result["verification_findings"])
+
+    @pytest.mark.asyncio
+    async def test_conversation_history_flows_into_prompt(self) -> None:
+        """Verify that conversation_history is included in the system prompt."""
+        captured_messages: list[Any] = []
+
+        async def capture_invoke(messages: Any, **kwargs: Any) -> MagicMock:
+            captured_messages.extend(messages)
+            resp = MagicMock()
+            resp.content = "Follow-up assessment."
+            resp.response_metadata = {"usage": {"input_tokens": 200, "output_tokens": 50}}
+            return resp
+
+        mock_instance = MagicMock()
+        mock_instance.ainvoke = AsyncMock(side_effect=capture_invoke)
+        mock_cls = MagicMock(return_value=mock_instance)
+
+        state = _make_state(
+            conversation_history=[
+                {
+                    "deidentified_query": "I have chest pain",
+                    "classification": "SYMPTOM",
+                    "response_summary": "Evaluated for acute coronary concerns",
+                },
+            ],
+        )
+
+        with patch("src.agent.nodes.synthesize.ChatAnthropic", mock_cls):
+            from src.agent.nodes.synthesize import synthesize
+
+            result = await synthesize(state)
+
+        assert result["response"] == "Follow-up assessment."
+        # The system message should contain conversation context
+        system_content = str(captured_messages[0].content)
+        assert "chest pain" in system_content
+        assert "acute coronary" in system_content

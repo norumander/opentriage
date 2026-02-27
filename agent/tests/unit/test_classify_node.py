@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -72,3 +73,39 @@ class TestClassifyNode:
         with patch("src.agent.nodes.classify.ChatAnthropic", self._mock_llm("GENERAL")):
             result = await classify({"query": ""})
         assert result["classification"] == QueryClassification.GENERAL
+
+    @pytest.mark.asyncio
+    async def test_conversation_history_flows_into_prompt(self) -> None:
+        """Verify that conversation_history is included in the system prompt."""
+        captured_messages: list[Any] = []
+
+        async def capture_invoke(messages: Any, **kwargs: Any) -> MagicMock:
+            captured_messages.extend(messages)
+            resp = AsyncMock()
+            resp.content = "MEDICATION"
+            resp.response_metadata = {"usage": {"input_tokens": 50, "output_tokens": 10}}
+            return resp
+
+        mock_instance = MagicMock()
+        mock_instance.ainvoke = AsyncMock(side_effect=capture_invoke)
+        mock_cls = MagicMock(return_value=mock_instance)
+
+        state = {
+            "query": "what about my meds?",
+            "conversation_history": [
+                {
+                    "deidentified_query": "I have chest pain",
+                    "classification": "SYMPTOM",
+                    "response_summary": "Evaluated for ACS",
+                },
+            ],
+        }
+
+        with patch("src.agent.nodes.classify.ChatAnthropic", mock_cls):
+            result = await classify(state)
+
+        assert result["classification"] == QueryClassification.MEDICATION
+        # The system message should contain conversation context
+        system_content = str(captured_messages[0].content)
+        assert "chest pain" in system_content
+        assert "SYMPTOM" in system_content

@@ -37,3 +37,16 @@ Do not list raw FHIR resource paths.
 
 ---
 *This is decision support only. Clinical judgment should guide all actions.*"""
+
+
+def build_synthesis_prompt(conversation_context: str = "") -> str:
+    """Append conversation context to the synthesis prompt."""
+    if not conversation_context:
+        return SYNTHESIS_SYSTEM_PROMPT
+    return (
+        f"{SYNTHESIS_SYSTEM_PROMPT}\n\n"
+        f"Previous conversation for continuity:\n"
+        f"{conversation_context}\n\n"
+        f"Use this context to provide coherent follow-up responses. "
+        f"Do not repeat information already covered unless clinically relevant."
+    )

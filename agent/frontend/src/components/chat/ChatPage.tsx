@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { useChat } from "@/hooks/useChat";
 import { useTriage } from "@/hooks/useTriage";
 import { useWebSocket } from "@/hooks/useWebSocket";
@@ -16,6 +16,7 @@ import { SamplePrompts } from "./SamplePrompts";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function ChatPage() {
+  const sessionIdRef = useRef(crypto.randomUUID());
   const {
     state,
     setPatientId,
@@ -50,9 +51,9 @@ export function ChatPage() {
 
       // Use WebSocket unless in error state; WS lazy-connects on first send
       if (wsState === "error") {
-        sendHttp(agentId, content, state.patientId);
+        sendHttp(agentId, content, state.patientId, sessionIdRef.current);
       } else {
-        sendWs(agentId, content, state.patientId);
+        sendWs(agentId, content, state.patientId, sessionIdRef.current);
       }
     },
     [state.patientId, addUserMessage, addAgentMessage, sendWs, sendHttp, wsState],

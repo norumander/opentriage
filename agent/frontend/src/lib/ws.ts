@@ -26,7 +26,7 @@ export class TriageWebSocket {
   private reconnectAttempts = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private _state: WsState = "disconnected";
-  private pendingQueue: Array<{ query: string; patient_id: string }> = [];
+  private pendingQueue: Array<{ query: string; patient_id: string; session_id?: string }> = [];
   private flushTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(url: string, handlers: WsEventHandlers) {
@@ -87,7 +87,7 @@ export class TriageWebSocket {
     };
   }
 
-  send(data: { query: string; patient_id: string }): void {
+  send(data: { query: string; patient_id: string; session_id?: string }): void {
     if (this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(data));
       return;

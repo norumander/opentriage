@@ -130,12 +130,12 @@ export function useWebSocket({ onNodeUpdate, onToolDetails, onComplete, onError 
   }, [handleMessage, onError]);
 
   const sendQuery = useCallback(
-    (messageId: string, query: string, patientId: string) => {
+    (messageId: string, query: string, patientId: string, sessionId?: string) => {
       activeMessageRef.current = messageId;
       nodeDataRef.current = {};
       nodeTimingsRef.current = {};
       const ws = getOrCreateWs();
-      ws.send({ query, patient_id: patientId });
+      ws.send({ query, patient_id: patientId, session_id: sessionId });
     },
     [getOrCreateWs],
   );

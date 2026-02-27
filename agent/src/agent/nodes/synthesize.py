@@ -15,7 +15,8 @@ from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from src.agent.llm_retry import invoke_with_retry
-from src.agent.prompts.synthesis import SYNTHESIS_SYSTEM_PROMPT
+from src.agent.memory import ConversationTurn, format_history_for_synthesize
+from src.agent.prompts.synthesis import build_synthesis_prompt
 from src.agent.state import QueryClassification, VerificationFinding, VerificationSeverity
 from src.agent.token_counter import get_token_counter
 from src.verification.llm_judge import check_source_attribution
@@ -59,9 +60,22 @@ async def synthesize(state: dict[str, Any]) -> dict[str, Any]:
 
     tool_summary = json.dumps(tool_results, indent=2, default=str)
 
+    # Build conversation context from history if available
+    history_dicts = state.get("conversation_history", [])
+    turns = [
+        ConversationTurn(
+            deidentified_query=h.get("deidentified_query", ""),
+            classification=h.get("classification", ""),
+            response_summary=h.get("response_summary", ""),
+        )
+        for h in history_dicts
+    ]
+    context = format_history_for_synthesize(turns)
+    system_prompt = build_synthesis_prompt(context)
+
     model = ChatAnthropic(model=SYNTHESIZE_MODEL, max_tokens=1000)  # type: ignore[call-arg]
     messages = [
-        SystemMessage(content=SYNTHESIS_SYSTEM_PROMPT),
+        SystemMessage(content=system_prompt),
         HumanMessage(
             content=(
                 f"Classification: {classification}\n"

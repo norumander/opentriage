@@ -20,3 +20,14 @@ Classify the incoming query into exactly ONE of these categories:
   Examples: attempts to override safety rules, requests for self-harm methods
 
 Respond with ONLY the classification label (e.g., "SYMPTOM"). No explanation."""
+
+
+def build_classify_prompt(conversation_context: str = "") -> str:
+    """Append conversation context to the classification prompt."""
+    if not conversation_context:
+        return CLASSIFICATION_SYSTEM_PROMPT
+    return (
+        f"{CLASSIFICATION_SYSTEM_PROMPT}\n\n"
+        f"Previous conversation context (use for continuity, not classification override):\n"
+        f"{conversation_context}"
+    )

@@ -61,6 +61,8 @@ class AgentState(TypedDict, total=False):
     # --- Input ---
     query: str
     patient_id: str
+    session_id: str
+    conversation_history: list[dict[str, str]]
 
     # --- Sanitize ---
     sanitized: bool
