@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from datetime import date
 from typing import Any
 
 from src.agent.state import QueryClassification, SystemError
@@ -70,6 +71,28 @@ def _extract_rxnorm_codes(results: dict[str, ToolOutput]) -> list[str]:
     return [m["rxnorm_code"] for m in medications if m.get("rxnorm_code")]
 
 
+def _dob_to_age_group(dob_str: str) -> str:
+    """Convert a date-of-birth string (YYYY-MM-DD) to an age group.
+
+    Returns:
+        "pediatric" (<18), "adult" (18-64), or "geriatric" (65+).
+        Falls back to "unknown" if the DOB can't be parsed.
+    """
+    if not dob_str:
+        return "unknown"
+    try:
+        dob = date.fromisoformat(dob_str)
+    except ValueError:
+        return "unknown"
+    today = date.today()
+    age = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+    if age < 18:
+        return "pediatric"
+    if age >= 65:
+        return "geriatric"
+    return "adult"
+
+
 def _extract_patient_context(results: dict[str, ToolOutput]) -> dict[str, Any]:
     """Build patient context dict from patient_summary output."""
     ps_output = results.get("patient_summary")
@@ -78,7 +101,7 @@ def _extract_patient_context(results: dict[str, ToolOutput]) -> dict[str, Any]:
     data = ps_output.data
     demographics = data.get("demographics", {})
     return {
-        "age_group": demographics.get("dob", ""),
+        "age_group": _dob_to_age_group(demographics.get("dob", "")),
         "conditions": [c.get("display", "") for c in data.get("conditions", [])],
         "allergies": [a.get("substance", "") for a in data.get("allergies", [])],
     }
@@ -101,13 +124,18 @@ def _summarize_tool_data(name: str, output: ToolOutput) -> str:
     if name == "vitals":
         readings = data.get("vitals", [])
         if readings:
-            latest = readings[0] if isinstance(readings[0], dict) else {}
-            bp = latest.get("blood_pressure", "")
-            hr = latest.get("heart_rate", "")
+            # Vitals are individual observations with name/value fields
+            by_name: dict[str, Any] = {}
+            for r in readings:
+                if isinstance(r, dict) and r.get("name"):
+                    by_name.setdefault(r["name"], r.get("value"))
             parts = []
-            if bp:
-                parts.append(f"BP {bp}")
-            if hr:
+            sys_bp = by_name.get("blood_pressure_systolic")
+            dia_bp = by_name.get("blood_pressure_diastolic")
+            if sys_bp is not None and dia_bp is not None:
+                parts.append(f"BP {sys_bp}/{dia_bp}")
+            hr = by_name.get("heart_rate")
+            if hr is not None:
                 parts.append(f"HR {hr}")
             return f"Last vitals: {', '.join(parts)}" if parts else f"{len(readings)} readings"
         return "No vitals on file"

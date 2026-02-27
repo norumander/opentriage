@@ -180,6 +180,44 @@ class TestExecuteToolsNode:
             },
         )
         ctx = _extract_patient_context({"patient_summary": ps_output})
-        assert ctx["age_group"] == "1978-06-15"
+        assert ctx["age_group"] == "adult"
         assert "Type 2 diabetes" in ctx["conditions"]
         assert "Penicillin" in ctx["allergies"]
+
+    def test_dob_to_age_group_pediatric(self) -> None:
+        from datetime import date, timedelta
+
+        from src.agent.nodes.execute_tools import _dob_to_age_group
+
+        child_dob = (date.today() - timedelta(days=5 * 365)).isoformat()
+        assert _dob_to_age_group(child_dob) == "pediatric"
+
+    def test_dob_to_age_group_geriatric(self) -> None:
+        from src.agent.nodes.execute_tools import _dob_to_age_group
+
+        assert _dob_to_age_group("1940-01-01") == "geriatric"
+
+    def test_dob_to_age_group_empty(self) -> None:
+        from src.agent.nodes.execute_tools import _dob_to_age_group
+
+        assert _dob_to_age_group("") == "unknown"
+
+    def test_vitals_summary_uses_separate_bp_keys(self) -> None:
+        """Vitals summary should handle systolic/diastolic as separate entries."""
+        from src.agent.nodes.execute_tools import _summarize_tool_data
+        from tools.base import ToolOutput
+
+        output = ToolOutput(
+            tool_name="vitals",
+            success=True,
+            data={
+                "vitals": [
+                    {"name": "blood_pressure_systolic", "value": 120},
+                    {"name": "blood_pressure_diastolic", "value": 80},
+                    {"name": "heart_rate", "value": 72},
+                ]
+            },
+        )
+        summary = _summarize_tool_data("vitals", output)
+        assert "BP 120/80" in summary
+        assert "HR 72" in summary

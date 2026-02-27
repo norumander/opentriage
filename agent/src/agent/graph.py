@@ -10,6 +10,7 @@ Wires the 8-node pipeline with conditional routing:
 from __future__ import annotations
 
 import inspect
+import os
 from typing import Any
 
 from langgraph.graph import END, StateGraph
@@ -62,10 +63,13 @@ def _route_after_verify_inline(state: dict[str, Any]) -> str:
     return "verify_llm"
 
 
+_CONFIDENCE_THRESHOLD = float(os.getenv("TRIAGE_CONFIDENCE_THRESHOLD", "0.6"))
+
+
 def _route_after_verify_llm(state: dict[str, Any]) -> str:
     """Route to synthesize if confidence too low, else rehydrate."""
     confidence = state.get("confidence", 0.0)
-    if confidence < 0.6:
+    if confidence < _CONFIDENCE_THRESHOLD:
         return "synthesize"
     return "rehydrate"
 
