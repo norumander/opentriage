@@ -12,12 +12,13 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from pathlib import Path
 
-from src.eval.history import load_history
+from src.eval.history import compute_tool_accuracy, detect_regression, load_history
 
 
 def generate_eval_report(
     results: list[dict[str, Any]],
     history_path: Path | None = None,
+    golden_cases: list[dict[str, Any]] | None = None,
 ) -> str:
     """Generate a markdown evaluation report.
 
@@ -26,6 +27,7 @@ def generate_eval_report(
                  attribution, completeness, clarity, composite.
                  Optional: total_latency_ms, cost_usd, node_timings.
         history_path: Path to eval-history.jsonl for trend section.
+        golden_cases: Golden case dicts for tool accuracy computation.
 
     Returns:
         Markdown-formatted report string.
@@ -108,6 +110,24 @@ def generate_eval_report(
         lines.append(f"- **Max cost/query:** ${max(costs):.4f}")
         lines.append(f"- **Total run cost:** ${sum(costs):.4f}")
 
+    # --- Tool accuracy ---
+    if golden_cases:
+        tool_acc = compute_tool_accuracy(results, golden_cases)
+        lines.append("")
+        lines.append("## Tool Selection Accuracy\n")
+        lines.append(f"- **Precision:** {tool_acc['precision']:.1%}")
+        lines.append(f"- **Recall:** {tool_acc['recall']:.1%}")
+        lines.append(f"- **F1:** {tool_acc['f1']:.1%}")
+
+    # --- Hallucination rate ---
+    hallucination_count = sum(1 for r in results if r.get("hallucinations_found", 0) > 0)
+    if results:
+        hallucination_rate = hallucination_count / len(results)
+        lines.append("")
+        lines.append("## Hallucination Rate\n")
+        lines.append(f"- **Cases with hallucinations:** {hallucination_count}/{len(results)}")
+        lines.append(f"- **Rate:** {hallucination_rate:.1%}")
+
     # --- Historical trend ---
     if history_path is not None:
         history = load_history(history_path)
@@ -123,6 +143,14 @@ def generate_eval_report(
                 p = entry.get("p50_composite", 0)
                 pr = entry.get("pass_rate", 0)
                 lines.append(f"| {ts} | {nc} | {mc:.2f} | {p:.2f} | {pr:.0%} |")
+
+            # Regression detection
+            regressions = detect_regression(history[-1], history[-2])
+            if regressions:
+                lines.append("")
+                lines.append("## Regressions Detected\n")
+                for msg in regressions:
+                    lines.append(f"- {msg}")
 
     lines.append("")
     return "\n".join(lines)
