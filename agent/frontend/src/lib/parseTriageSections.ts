@@ -8,7 +8,7 @@ export interface TriageSection {
 
 export type UrgencyLevel = "emergent" | "urgent" | "semi-urgent" | "non-urgent";
 
-const CDS_DISCLAIMER_RE = /\n---\n\*This is decision support.*?\*\s*$/s;
+const CDS_DISCLAIMER_RE = /\n---\n\*This is decision support[\s\S]*?\*\s*$/;
 
 /** Split markdown at `## ` boundaries into section objects. */
 export function parseTriageSections(markdown: string): TriageSection[] {
