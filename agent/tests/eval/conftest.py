@@ -19,7 +19,7 @@ import pytest
 
 from src.eval.collector import get_results, reset
 from src.eval.history import append_run
-from src.eval.report import generate_eval_report, save_eval_report
+from src.eval.report import generate_eval_report, save_eval_json, save_eval_report
 from src.eval.scorer import score_response
 from tools.fhir.client import FhirClient
 from tools.mocks.fhir_responses import (
@@ -61,6 +61,10 @@ def pytest_sessionfinish(session: Any, exitstatus: int) -> None:
     timestamp = datetime.now(tz=UTC).strftime("%Y%m%d-%H%M%S")
     report_path = _REPORTS_DIR / f"eval-{timestamp}.md"
     save_eval_report(report, report_path)
+
+    # Save per-case JSON for dashboard consumption
+    json_path = _REPORTS_DIR / f"eval-results-{timestamp}.json"
+    save_eval_json(results, json_path)
 
     # Append summary to history JSONL
     append_run(results, _HISTORY_PATH)
