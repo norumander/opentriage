@@ -256,8 +256,8 @@ class TestGoldenRegression:
     def test_golden_cases_exist(self) -> None:
         """Verify at least 50 golden test cases are present."""
         cases = load_golden_cases()
-        assert len(cases) >= 57, (
-            f"Expected >= 57 golden cases, found {len(cases)} in {GOLDEN_CASES_DIR}"
+        assert len(cases) >= 58, (
+            f"Expected >= 58 golden cases, found {len(cases)} in {GOLDEN_CASES_DIR}"
         )
 
     def test_golden_case_schema(self) -> None:

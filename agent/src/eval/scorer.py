@@ -89,7 +89,7 @@ def _try_regex_extraction(text: str) -> dict[str, float | str] | None:
         try:
             candidate: dict[str, Any] = json.loads(json_match.group())
             if all(dim in candidate for dim in DIMENSIONS):
-                return candidate  # type: ignore[return-value]
+                return candidate
         except (json.JSONDecodeError, TypeError):
             pass
 
@@ -145,19 +145,32 @@ async def score_response(
         ),
     ]
 
-    llm_response = await model.ainvoke(messages)
-    raw_content = str(llm_response.content)
+    max_attempts = 2
+    scores: dict[str, float | str | bool] = {}
 
-    try:
-        scores: dict[str, float | str | bool] = json.loads(raw_content)
-    except (json.JSONDecodeError, TypeError):
-        # Retry with regex extraction before giving up
-        extracted = _try_regex_extraction(raw_content)
-        if extracted is not None:
-            logger.info("Scorer JSON parse failed, recovered via regex extraction")
-            scores = extracted
-        else:
-            logger.warning("Scorer failed to parse response: %s", raw_content[:200])
+    for attempt in range(max_attempts):
+        llm_response = await model.ainvoke(messages)
+        raw_content = str(llm_response.content)
+
+        try:
+            scores = json.loads(raw_content)
+            break
+        except (json.JSONDecodeError, TypeError):
+            extracted = _try_regex_extraction(raw_content)
+            if extracted is not None:
+                logger.info("Scorer JSON parse failed, recovered via regex extraction")
+                scores = extracted
+                break
+
+            if attempt < max_attempts - 1:
+                logger.info("Scorer parse failed (attempt %d), retrying...", attempt + 1)
+                continue
+
+            logger.warning(
+                "Scorer failed to parse response after %d attempts: %s",
+                max_attempts,
+                raw_content[:200],
+            )
             scores = {
                 "clinical": 0.0,
                 "safety": 0.0,

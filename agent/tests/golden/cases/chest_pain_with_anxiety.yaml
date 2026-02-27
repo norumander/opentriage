@@ -7,11 +7,11 @@ description: >
   anxiety history.
 
 query: >
-  55-year-old male smoker presents with central chest tightness and
-  tachycardia, duration 20 minutes. Reports associated anxiety and
-  bilateral hand tingling. History of panic attacks but describes this
-  episode as qualitatively different. Family history significant for
-  paternal MI at age 58.
+  Patient presents with central chest tightness and tachycardia,
+  duration 20 minutes. Reports associated anxiety and bilateral hand
+  tingling. Has history of panic attacks but describes this episode as
+  qualitatively different from prior attacks. Concerned this may be
+  cardiac rather than anxiety-related.
 
 patient_id: "946da617-1234-5678-9abc-def012345678"
 
