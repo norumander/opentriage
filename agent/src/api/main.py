@@ -7,6 +7,11 @@ from __future__ import annotations
 
 import logging
 import os
+from contextlib import asynccontextmanager
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncGenerator
 
 from dotenv import load_dotenv
 from fastapi import FastAPI
@@ -20,6 +25,22 @@ load_dotenv()
 logger = logging.getLogger(__name__)
 
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
+    """Manage application lifecycle — clean up FHIR clients on shutdown."""
+    yield
+    # Shutdown: close any open FHIR clients
+    try:
+        from tools.registry import get_fhir_client
+
+        client = get_fhir_client()
+        if client is not None:
+            await client.aclose()
+            logger.info("FHIR client connection pool closed")
+    except Exception:
+        logger.debug("No FHIR client to close on shutdown")
+
+
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
     application = FastAPI(
@@ -28,6 +49,7 @@ def create_app() -> FastAPI:
         version="0.1.0",
         docs_url="/docs",
         redoc_url="/redoc",
+        lifespan=lifespan,
     )
 
     # CORS — allow frontend dev server

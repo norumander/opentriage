@@ -72,6 +72,17 @@ def get_tool(name: str) -> BaseTool:
     return _registry[name]
 
 
+def get_fhir_client() -> FhirClient | None:
+    """Return the FHIR client used by registered tools, if any.
+
+    Used for lifecycle management (e.g., closing connection pool on shutdown).
+    """
+    tool = _registry.get("patient_summary")
+    if tool is not None and hasattr(tool, "fhir_client"):
+        return tool.fhir_client  # type: ignore[no-any-return]
+    return None
+
+
 def reset_registry() -> None:
     """Clear the registry. Used in tests to reset state between runs."""
     global _configured

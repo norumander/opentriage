@@ -81,6 +81,7 @@ class FhirClient:
         self._access_token: str = ""
         self._token_expires_at: float = 0.0
         self._token_lock: asyncio.Lock | None = None
+        self._http_client: httpx.AsyncClient | None = None
 
     @property
     def uses_jwt_auth(self) -> bool:
@@ -92,6 +93,25 @@ class FhirClient:
         if self._token_lock is None:
             self._token_lock = asyncio.Lock()
         return self._token_lock
+
+    def _get_client(self) -> httpx.AsyncClient:
+        """Get or create the persistent HTTP client with connection pooling."""
+        if self._http_client is None or self._http_client.is_closed:
+            self._http_client = httpx.AsyncClient(
+                verify=self.verify_tls,
+                timeout=30.0,
+                limits=httpx.Limits(
+                    max_connections=10,
+                    max_keepalive_connections=5,
+                ),
+            )
+        return self._http_client
+
+    async def aclose(self) -> None:
+        """Close the persistent HTTP client. Call during app shutdown."""
+        if self._http_client is not None and not self._http_client.is_closed:
+            await self._http_client.aclose()
+            self._http_client = None
 
     async def _refresh_token(self, client: httpx.AsyncClient) -> None:
         """Obtain or refresh the OAuth2 access token (serialized)."""
@@ -169,28 +189,28 @@ class FhirClient:
 
     async def get(self, path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
         """Make an authenticated GET request to the FHIR API."""
-        async with httpx.AsyncClient(verify=self.verify_tls, timeout=30.0) as client:
-            if not self._token_is_valid():
-                await self._refresh_token(client)
+        client = self._get_client()
+        if not self._token_is_valid():
+            await self._refresh_token(client)
 
-            url = f"{self.base_url.rstrip('/')}/{path.lstrip('/')}"
+        url = f"{self.base_url.rstrip('/')}/{path.lstrip('/')}"
+        response = await client.get(
+            url,
+            params=params,
+            headers={"Authorization": f"Bearer {self._access_token}"},
+        )
+
+        if response.status_code == 401:
+            await self._refresh_token(client)
             response = await client.get(
                 url,
                 params=params,
                 headers={"Authorization": f"Bearer {self._access_token}"},
             )
 
-            if response.status_code == 401:
-                await self._refresh_token(client)
-                response = await client.get(
-                    url,
-                    params=params,
-                    headers={"Authorization": f"Bearer {self._access_token}"},
-                )
-
-            response.raise_for_status()
-            result: dict[str, Any] = response.json()
-            return result
+        response.raise_for_status()
+        result: dict[str, Any] = response.json()
+        return result
 
     async def post(
         self,
@@ -202,11 +222,23 @@ class FhirClient:
 
         Used by seed scripts to create FHIR resources (Patient, Condition, etc.).
         """
-        async with httpx.AsyncClient(verify=self.verify_tls, timeout=30.0) as client:
-            if not self._token_is_valid():
-                await self._refresh_token(client)
+        client = self._get_client()
+        if not self._token_is_valid():
+            await self._refresh_token(client)
 
-            url = f"{self.base_url.rstrip('/')}/{path.lstrip('/')}"
+        url = f"{self.base_url.rstrip('/')}/{path.lstrip('/')}"
+        response = await client.post(
+            url,
+            json=json_data,
+            params=params,
+            headers={
+                "Authorization": f"Bearer {self._access_token}",
+                "Content-Type": "application/fhir+json",
+            },
+        )
+
+        if response.status_code == 401:
+            await self._refresh_token(client)
             response = await client.post(
                 url,
                 json=json_data,
@@ -217,18 +249,6 @@ class FhirClient:
                 },
             )
 
-            if response.status_code == 401:
-                await self._refresh_token(client)
-                response = await client.post(
-                    url,
-                    json=json_data,
-                    params=params,
-                    headers={
-                        "Authorization": f"Bearer {self._access_token}",
-                        "Content-Type": "application/fhir+json",
-                    },
-                )
-
-            response.raise_for_status()
-            result: dict[str, Any] = response.json()
-            return result
+        response.raise_for_status()
+        result: dict[str, Any] = response.json()
+        return result
