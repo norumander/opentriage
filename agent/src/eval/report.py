@@ -40,6 +40,7 @@ def generate_eval_report(
     lines.append("|------|------|------|------|------|------|-------|---------|------|")
 
     composites: list[float] = []
+    scorer_failures = 0
     for r in results:
         name = r.get("case_name", "unknown")
         clinical = r.get("clinical", 0)
@@ -50,14 +51,19 @@ def generate_eval_report(
         composite = r.get("composite", 0)
         latency = r.get("total_latency_ms")
         cost = r.get("cost_usd")
+        failed = r.get("scorer_failed", False)
         composites.append(float(composite))
+
+        if failed:
+            scorer_failures += 1
 
         lat_str = f"{latency:.0f}ms" if latency is not None else "—"
         cost_str = f"${cost:.4f}" if cost is not None else "—"
+        score_str = "**FAILED**" if failed else f"**{composite}**"
 
         lines.append(
             f"| {name} | {clinical} | {safety} | {attribution} "
-            f"| {completeness} | {clarity} | **{composite}** "
+            f"| {completeness} | {clarity} | {score_str} "
             f"| {lat_str} | {cost_str} |"
         )
 
@@ -79,6 +85,8 @@ def generate_eval_report(
         lines.append(f"- **P50:** {p50:.2f}")
         lines.append(f"- **Pass rate (>= 3.5):** {pass_rate:.0f}%")
         lines.append(f"- **Total cases:** {n}")
+        if scorer_failures:
+            lines.append(f"- **Scorer failures:** {scorer_failures} (scores are 0.0 for these)")
 
     # --- Latency summary ---
     latencies = [r["total_latency_ms"] for r in results if "total_latency_ms" in r]
