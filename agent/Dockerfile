@@ -10,6 +10,7 @@ RUN pip install --no-cache-dir .
 COPY src/ src/
 COPY tools/ tools/
 COPY data/ data/
+COPY docs/ docs/
 
 EXPOSE 8080
 
