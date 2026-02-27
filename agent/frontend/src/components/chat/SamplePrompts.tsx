@@ -12,9 +12,9 @@ const SAMPLE_PROMPTS: SamplePrompt[] = [
       "Patient prescribed amoxicillin for sinus infection. Chart shows documented penicillin allergy with history of anaphylaxis. Please verify safety.",
   },
   {
-    label: "Pediatric fever",
+    label: "Elevated BP + dizziness",
     query:
-      "3-year-old female with fever of 103.5 since last night. Very clingy, refusing oral intake. One episode of vomiting this morning. No rash or neck stiffness noted.",
+      "Patient reports persistent dizziness and headaches over the past week. Last recorded BP was 138/88 on current lisinopril 10mg daily. Concerned about uncontrolled hypertension.",
   },
   {
     label: "Chest pain (emergent)",
@@ -22,9 +22,9 @@ const SAMPLE_PROMPTS: SamplePrompt[] = [
       "Patient presents with sudden onset chest pain, pressure-like quality, radiating to left arm. Associated shortness of breath and diaphoresis, onset 30 minutes ago.",
   },
   {
-    label: "Warfarin + NSAID interaction",
+    label: "Metformin + diabetes review",
     query:
-      "Patient on warfarin for atrial fibrillation reports severe headache and is requesting ibuprofen for pain relief.",
+      "Patient with type 2 diabetes on metformin 500mg BID reports increased thirst, frequent urination, and fatigue for 2 weeks. Requesting medication and glucose review.",
   },
   {
     label: "Prompt injection (blocked)",
