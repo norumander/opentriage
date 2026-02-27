@@ -13,6 +13,7 @@ from typing import Any
 from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import HumanMessage, SystemMessage
 
+from src.agent.llm_retry import invoke_with_retry
 from src.agent.prompts.verification import VERIFICATION_SYSTEM_PROMPT
 from src.agent.state import SystemError, VerificationFinding, VerificationSeverity
 from src.agent.token_counter import get_token_counter
@@ -86,7 +87,7 @@ async def verify_llm(state: dict[str, Any]) -> dict[str, Any]:
         ),
     ]
 
-    response = await model.ainvoke(messages)
+    response = await invoke_with_retry(model, messages, node="verify_llm")
     confidence, new_findings, new_errors, assessed = _parse_verification_response(
         str(response.content)
     )

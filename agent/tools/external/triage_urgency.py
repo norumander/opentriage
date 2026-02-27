@@ -13,6 +13,7 @@ from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import Field
 
+from src.agent.llm_retry import invoke_with_retry
 from src.agent.token_counter import get_token_counter
 from tools.base import BaseTool, ToolInput, ToolOutput
 
@@ -66,7 +67,7 @@ class TriageUrgencyTool(BaseTool):
             ),
         ]
 
-        response = await model.ainvoke(messages)
+        response = await invoke_with_retry(model, messages, node="triage_urgency")
 
         # Record token usage for cost tracking
         metadata = getattr(response, "response_metadata", None)

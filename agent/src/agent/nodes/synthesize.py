@@ -14,6 +14,7 @@ from typing import Any
 from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import HumanMessage, SystemMessage
 
+from src.agent.llm_retry import invoke_with_retry
 from src.agent.prompts.synthesis import SYNTHESIS_SYSTEM_PROMPT
 from src.agent.state import QueryClassification, VerificationFinding, VerificationSeverity
 from src.agent.token_counter import get_token_counter
@@ -72,7 +73,7 @@ async def synthesize(state: dict[str, Any]) -> dict[str, Any]:
         ),
     ]
 
-    response = await model.ainvoke(messages)
+    response = await invoke_with_retry(model, messages, node="synthesize")
 
     # Record token usage for cost tracking
     metadata = getattr(response, "response_metadata", None)

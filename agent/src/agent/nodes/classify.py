@@ -12,8 +12,9 @@ from typing import Any
 from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import HumanMessage, SystemMessage
 
+from src.agent.llm_retry import invoke_with_retry
 from src.agent.prompts.classification import CLASSIFICATION_SYSTEM_PROMPT
-from src.agent.state import QueryClassification
+from src.agent.state import QueryClassification, SystemError
 from src.agent.token_counter import get_token_counter
 
 # Haiku for classification: simple 5-category routing task, ~3x faster, ~10x cheaper
@@ -43,7 +44,21 @@ async def classify(state: dict[str, Any]) -> dict[str, Any]:
         HumanMessage(content=f"Classify this query:\n\n{query}"),
     ]
 
-    response = await model.ainvoke(messages)
+    try:
+        response = await invoke_with_retry(model, messages, node="classify")
+    except Exception:
+        # Graceful fallback: default to GENERAL with a system error
+        return {
+            "classification": QueryClassification.GENERAL,
+            "system_errors": [
+                SystemError(
+                    error_type="llm_failure",
+                    node="classify",
+                    message="Classification LLM call failed after retries, defaulting to GENERAL",
+                )
+            ],
+        }
+
     classification = _parse_classification(str(response.content))
 
     # Record token usage for cost tracking
