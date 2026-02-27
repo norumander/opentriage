@@ -56,18 +56,24 @@ async def http_get_with_retry(
             if _is_retryable_status(response.status_code) and attempt < max_retries:
                 logger.warning(
                     "HTTP %d from %s (attempt %d/%d)",
-                    response.status_code, url, attempt + 1, max_retries + 1,
+                    response.status_code,
+                    url,
+                    attempt + 1,
+                    max_retries + 1,
                 )
-                await asyncio.sleep(base_delay * (2 ** attempt))
+                await asyncio.sleep(base_delay * (2**attempt))
                 continue
             return response
         except (httpx.ConnectError, httpx.ConnectTimeout, httpx.ReadTimeout) as exc:
             last_exc = exc
             logger.warning(
                 "HTTP connection error for %s (attempt %d/%d): %s",
-                url, attempt + 1, max_retries + 1, exc,
+                url,
+                attempt + 1,
+                max_retries + 1,
+                exc,
             )
             if attempt < max_retries:
-                await asyncio.sleep(base_delay * (2 ** attempt))
+                await asyncio.sleep(base_delay * (2**attempt))
 
     raise last_exc  # type: ignore[misc]

@@ -31,7 +31,9 @@ class TestHttpGetWithRetry:
         ]
         async with httpx.AsyncClient() as client:
             resp = await http_get_with_retry(
-                client, "https://example.com/data", base_delay=0.01,
+                client,
+                "https://example.com/data",
+                base_delay=0.01,
             )
         assert resp.status_code == 200
 
@@ -45,7 +47,9 @@ class TestHttpGetWithRetry:
         ]
         async with httpx.AsyncClient() as client:
             resp = await http_get_with_retry(
-                client, "https://example.com/data", base_delay=0.01,
+                client,
+                "https://example.com/data",
+                base_delay=0.01,
             )
         assert resp.status_code == 200
 
@@ -61,7 +65,9 @@ class TestHttpGetWithRetry:
         ]
         async with httpx.AsyncClient() as client:
             resp = await http_get_with_retry(
-                client, "https://example.com/data", base_delay=0.01,
+                client,
+                "https://example.com/data",
+                base_delay=0.01,
             )
         # After exhausting retries, returns the last error response
         assert resp.status_code == 503
@@ -80,7 +86,9 @@ class TestHttpGetWithRetry:
         transport = httpx.MockTransport(side_effect)
         async with httpx.AsyncClient(transport=transport) as client:
             resp = await http_get_with_retry(
-                client, "https://example.com/data", base_delay=0.01,
+                client,
+                "https://example.com/data",
+                base_delay=0.01,
             )
         assert resp.status_code == 200
         assert call_count == 3

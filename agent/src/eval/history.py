@@ -93,30 +93,22 @@ def detect_regression(
     cur_mean = current.get("mean_composite", 0)
     prev_mean = previous.get("mean_composite", 0)
     if cur_mean < prev_mean - 0.1:
-        regressions.append(
-            f"Mean composite dropped: {prev_mean:.2f} -> {cur_mean:.2f}"
-        )
+        regressions.append(f"Mean composite dropped: {prev_mean:.2f} -> {cur_mean:.2f}")
 
     cur_pass = current.get("pass_rate", 0)
     prev_pass = previous.get("pass_rate", 0)
     if cur_pass < prev_pass - 0.05:
-        regressions.append(
-            f"Pass rate dropped: {prev_pass:.1%} -> {cur_pass:.1%}"
-        )
+        regressions.append(f"Pass rate dropped: {prev_pass:.1%} -> {cur_pass:.1%}")
 
     cur_p50 = current.get("p50_composite", 0)
     prev_p50 = previous.get("p50_composite", 0)
     if cur_p50 < prev_p50 - 0.2:
-        regressions.append(
-            f"P50 composite dropped: {prev_p50:.2f} -> {cur_p50:.2f}"
-        )
+        regressions.append(f"P50 composite dropped: {prev_p50:.2f} -> {cur_p50:.2f}")
 
     cur_tool_acc = current.get("tool_accuracy", 0)
     prev_tool_acc = previous.get("tool_accuracy", 0)
     if prev_tool_acc > 0 and cur_tool_acc < prev_tool_acc - 0.05:
-        regressions.append(
-            f"Tool accuracy dropped: {prev_tool_acc:.1%} -> {cur_tool_acc:.1%}"
-        )
+        regressions.append(f"Tool accuracy dropped: {prev_tool_acc:.1%} -> {cur_tool_acc:.1%}")
 
     return regressions
 

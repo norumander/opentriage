@@ -99,8 +99,6 @@ class TestVerifyLlmNode:
         assert result["confidence"] == 0.0
         assert result["confidence_assessed"] is False
         # Parse failure now produces a SystemError, not a VerificationFinding
-        parse_errors = [
-            e for e in result["system_errors"] if e.error_type == "parse_error"
-        ]
+        parse_errors = [e for e in result["system_errors"] if e.error_type == "parse_error"]
         assert len(parse_errors) == 1
         assert "parse" in parse_errors[0].message.lower()

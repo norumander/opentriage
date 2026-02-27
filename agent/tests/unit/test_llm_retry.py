@@ -61,7 +61,10 @@ class TestInvokeWithRetry:
         model.ainvoke = AsyncMock(side_effect=[rate_limit, rate_limit, "ok"])
 
         result = await invoke_with_retry(
-            model, [], node="test", base_delay=0.01,
+            model,
+            [],
+            node="test",
+            base_delay=0.01,
         )
         assert result == "ok"
         assert model.ainvoke.call_count == 3
@@ -84,7 +87,11 @@ class TestInvokeWithRetry:
 
         with pytest.raises(Exception, match="down"):
             await invoke_with_retry(
-                model, [], node="test", max_retries=2, base_delay=0.01,
+                model,
+                [],
+                node="test",
+                max_retries=2,
+                base_delay=0.01,
             )
         assert model.ainvoke.call_count == 3  # 1 + 2 retries
 
@@ -108,7 +115,11 @@ class TestInvokeWithRetry:
         model.ainvoke = side_effect
 
         result = await invoke_with_retry(
-            model, [], node="test", timeout_s=0.05, base_delay=0.01,
+            model,
+            [],
+            node="test",
+            timeout_s=0.05,
+            base_delay=0.01,
         )
         assert result == "ok"
         assert call_count == 3

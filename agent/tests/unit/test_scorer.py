@@ -80,10 +80,16 @@ class TestScoreResponse:
 
     @pytest.mark.asyncio
     async def test_happy_path_json(self) -> None:
-        content = json.dumps({
-            "clinical": 4, "safety": 5, "attribution": 3,
-            "completeness": 4, "clarity": 5, "reasoning": "good",
-        })
+        content = json.dumps(
+            {
+                "clinical": 4,
+                "safety": 5,
+                "attribution": 3,
+                "completeness": 4,
+                "clarity": 5,
+                "reasoning": "good",
+            }
+        )
         with patch("src.eval.scorer.ChatAnthropic", _mock_scorer_llm(content)):
             result = await score_response("test q", "test resp", [], {})
 

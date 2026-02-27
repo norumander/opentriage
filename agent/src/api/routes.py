@@ -211,12 +211,14 @@ async def triage_ws(websocket: WebSocket) -> None:
         await websocket.close(code=1011)
 
 
-_feedback_store: dict[str, dict[str, Any]] = {}
+_FEEDBACK_PATH = os.getenv("FEEDBACK_JSONL_PATH", "data/feedback.jsonl")
 
 
 @router.post("/api/feedback", response_model=FeedbackResponse)
 async def submit_feedback(request: FeedbackRequest) -> FeedbackResponse:
     """Record user feedback (thumbs up/down) for a triage response."""
+    from pathlib import Path
+
     feedback_id = str(uuid.uuid4())
     ts = time.time()
 
@@ -227,7 +229,13 @@ async def submit_feedback(request: FeedbackRequest) -> FeedbackResponse:
         "session_id": request.session_id,
         "timestamp": ts,
     }
-    _feedback_store[feedback_id] = record
+
+    # Persist to append-only JSONL file
+    feedback_path = Path(_FEEDBACK_PATH)
+    feedback_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(feedback_path, "a") as f:
+        f.write(json.dumps(record) + "\n")
+
     logger.info(
         "Feedback recorded: %s rating=%s message=%s",
         feedback_id,

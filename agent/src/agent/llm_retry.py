@@ -21,20 +21,24 @@ LLM_CALL_TIMEOUT_S = float(os.getenv("LLM_CALL_TIMEOUT_S", "60"))
 
 # Exception class names that are retryable (checked by name to avoid
 # hard dependency on anthropic SDK internals)
-_RETRYABLE_ERRORS = frozenset({
-    "RateLimitError",
-    "InternalServerError",
-    "APIConnectionError",
-    "APITimeoutError",
-    "APIStatusError",  # 5xx variants
-})
+_RETRYABLE_ERRORS = frozenset(
+    {
+        "RateLimitError",
+        "InternalServerError",
+        "APIConnectionError",
+        "APITimeoutError",
+        "APIStatusError",  # 5xx variants
+    }
+)
 
-_NON_RETRYABLE_ERRORS = frozenset({
-    "AuthenticationError",
-    "BadRequestError",
-    "PermissionDeniedError",
-    "NotFoundError",
-})
+_NON_RETRYABLE_ERRORS = frozenset(
+    {
+        "AuthenticationError",
+        "BadRequestError",
+        "PermissionDeniedError",
+        "NotFoundError",
+    }
+)
 
 
 def _is_retryable(exc: Exception) -> bool:
@@ -87,12 +91,12 @@ async def invoke_with_retry(
                 timeout=timeout_s,
             )
         except TimeoutError:
-            last_exc = TimeoutError(
-                f"LLM call in {node} timed out after {timeout_s}s"
-            )
+            last_exc = TimeoutError(f"LLM call in {node} timed out after {timeout_s}s")
             logger.warning(
                 "LLM timeout in %s (attempt %d/%d)",
-                node, attempt + 1, max_retries + 1,
+                node,
+                attempt + 1,
+                max_retries + 1,
             )
         except Exception as exc:
             last_exc = exc
@@ -102,11 +106,14 @@ async def invoke_with_retry(
 
             logger.warning(
                 "Retryable LLM error in %s (attempt %d/%d): %s",
-                node, attempt + 1, max_retries + 1, exc,
+                node,
+                attempt + 1,
+                max_retries + 1,
+                exc,
             )
 
         if attempt < max_retries:
-            delay = base_delay * (2 ** attempt)
+            delay = base_delay * (2**attempt)
             await asyncio.sleep(delay)
 
     raise last_exc  # type: ignore[misc]

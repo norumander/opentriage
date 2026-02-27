@@ -117,11 +117,20 @@ class PatientSummaryTool(BaseTool):
 
         # Build demographics
         name_parts = patient.get("name", [{}])[0]
+
+        # Extract clinical MRN from identifier[] if available
+        mrn = patient.get("id", "")
+        for ident in patient.get("identifier", []):
+            ident_type = ident.get("type", {}).get("coding", [{}])
+            if ident_type and ident_type[0].get("code") == "MR":
+                mrn = ident.get("value", mrn)
+                break
+
         demographics = {
             "name": f"{' '.join(name_parts.get('given', []))} {name_parts.get('family', '')}",
             "dob": patient.get("birthDate", ""),
             "gender": patient.get("gender", ""),
-            "mrn": patient.get("id", ""),
+            "mrn": mrn,
         }
 
         return ToolOutput(

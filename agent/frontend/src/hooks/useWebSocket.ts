@@ -74,7 +74,7 @@ export function useWebSocket({ onNodeUpdate, onToolDetails, onComplete, onError 
           blocked: (synthData.blocked as boolean) ?? false,
           verification_findings: findings,
           system_errors: systemErrors,
-          confidence_assessed: (verifyLlmData.confidence_assessed as boolean) ?? true,
+          confidence_assessed: (verifyLlmData.confidence_assessed as boolean) ?? false,
           tool_details: toolDetails,
           latency_ms: 0,
           node_timings: { ...nodeTimingsRef.current },

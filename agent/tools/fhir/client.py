@@ -51,13 +51,15 @@ class FhirClient:
         scopes: str | None = None,
     ) -> None:
         self.base_url: str = (
-            base_url or os.getenv("FHIR_BASE_URL", "http://localhost:8300/apis/default/fhir") or ""
+            base_url or os.getenv("FHIR_BASE_URL", "https://localhost:9300/apis/default/fhir") or ""
         )
+        if self.base_url.startswith("http://") and os.getenv("APP_ENV") != "development":
+            logger.warning("FHIR_BASE_URL uses HTTP — use HTTPS in production")
         self.client_id: str = client_id or os.getenv("FHIR_CLIENT_ID", "") or ""
         self.client_secret: str = client_secret or os.getenv("FHIR_CLIENT_SECRET", "") or ""
         self.token_url: str = (
             token_url
-            or os.getenv("FHIR_TOKEN_URL", "http://localhost:8300/oauth2/default/token")
+            or os.getenv("FHIR_TOKEN_URL", "https://localhost:9300/oauth2/default/token")
             or ""
         )
         verify_env = os.getenv("FHIR_VERIFY_TLS", "true")

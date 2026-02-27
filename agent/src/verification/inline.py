@@ -113,7 +113,9 @@ def _parse_daily_dose_mg(med: dict[str, Any]) -> float | None:
     freq_lower = frequency_str.lower()
     daily_multiplier = 1.0  # Default: assume once daily
 
-    if any(kw in freq_lower for kw in ("every 4",)):
+    if any(kw in freq_lower for kw in ("as needed", "prn")):
+        daily_multiplier = 1.0  # Conservative: assume once daily for PRN
+    elif any(kw in freq_lower for kw in ("every 4",)):
         daily_multiplier = 6.0
     elif any(kw in freq_lower for kw in ("four times", "qid", "every 6", "4 times")):
         daily_multiplier = 4.0
@@ -123,6 +125,12 @@ def _parse_daily_dose_mg(med: dict[str, Any]) -> float | None:
         daily_multiplier = 2.0
     elif any(kw in freq_lower for kw in ("once daily", "daily", "qd", "every 24")):
         daily_multiplier = 1.0
+    elif any(kw in freq_lower for kw in ("every other day", "every 48", "qod")):
+        daily_multiplier = 0.5
+    elif any(kw in freq_lower for kw in ("weekly", "once a week", "every 7 days", "qw")):
+        daily_multiplier = 1.0 / 7.0
+    elif any(kw in freq_lower for kw in ("biweekly", "every 2 weeks", "every 14 days")):
+        daily_multiplier = 1.0 / 14.0
 
     return per_dose_mg * daily_multiplier
 
