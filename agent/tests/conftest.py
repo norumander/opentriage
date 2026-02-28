@@ -19,16 +19,7 @@ os.environ.setdefault("PHI_TOKENIZATION_SECRET", "test-secret-for-unit-tests")
 
 from src.agent.state import AgentState, QueryClassification
 from tools.fhir.client import FhirClient
-from tools.mocks.fhir_responses import (
-    MOCK_ALLERGIES_BUNDLE,
-    MOCK_APPOINTMENTS_BUNDLE,
-    MOCK_CONDITIONS_BUNDLE,
-    MOCK_ENCOUNTERS_BUNDLE,
-    MOCK_MEDICATIONS_BUNDLE,
-    MOCK_PATIENT,
-    MOCK_PRACTITIONERS_BUNDLE,
-    MOCK_VITALS_BUNDLE,
-)
+from tools.mocks.patient_profiles import extract_patient_id, get_mock_profile
 
 SAMPLE_PATIENT_ID = "946da617-1234-5678-9abc-def012345678"
 
@@ -41,7 +32,11 @@ def sample_patient_id() -> str:
 
 @pytest.fixture
 def mock_fhir_client() -> FhirClient:
-    """FhirClient with mocked HTTP responses."""
+    """FhirClient with mocked HTTP responses.
+
+    Uses the patient profile registry to return appropriate mock data
+    based on the patient_id extracted from FHIR requests.
+    """
     client = FhirClient(
         base_url="http://localhost:8300/apis/default/fhir",
         client_id="test-client",
@@ -51,23 +46,26 @@ def mock_fhir_client() -> FhirClient:
     )
 
     async def mock_get(path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
-        """Route mock FHIR responses based on resource type."""
+        """Route mock FHIR responses based on resource type and patient profile."""
+        patient_id = extract_patient_id(path, params)
+        profile = get_mock_profile(patient_id)
+
         if path.startswith("Patient/"):
-            return MOCK_PATIENT
+            return profile["patient"]
         if path == "Condition" or path.startswith("Condition"):
-            return MOCK_CONDITIONS_BUNDLE
+            return profile["conditions"]
         if path == "AllergyIntolerance" or path.startswith("AllergyIntolerance"):
-            return MOCK_ALLERGIES_BUNDLE
+            return profile["allergies"]
         if path == "MedicationRequest" or path.startswith("MedicationRequest"):
-            return MOCK_MEDICATIONS_BUNDLE
+            return profile["medications"]
         if path == "Observation" or path.startswith("Observation"):
-            return MOCK_VITALS_BUNDLE
+            return profile["vitals"]
         if path == "Encounter" or path.startswith("Encounter"):
-            return MOCK_ENCOUNTERS_BUNDLE
+            return profile["encounters"]
         if path == "Practitioner" or path.startswith("Practitioner"):
-            return MOCK_PRACTITIONERS_BUNDLE
+            return profile["practitioners"]
         if path == "Appointment" or path.startswith("Appointment"):
-            return MOCK_APPOINTMENTS_BUNDLE
+            return profile["appointments"]
         return {"resourceType": "Bundle", "type": "searchset", "total": 0, "entry": []}
 
     client.get = AsyncMock(side_effect=mock_get)  # type: ignore[method-assign]

@@ -22,15 +22,7 @@ import yaml
 
 from src.agent.graph import build_and_compile, reset_compiled_graph
 from tools.fhir.client import FhirClient
-from tools.mocks.fhir_responses import (
-    MOCK_ALLERGIES_BUNDLE,
-    MOCK_APPOINTMENTS_BUNDLE,
-    MOCK_CONDITIONS_BUNDLE,
-    MOCK_ENCOUNTERS_BUNDLE,
-    MOCK_PATIENT,
-    MOCK_PRACTITIONERS_BUNDLE,
-    MOCK_VITALS_BUNDLE,
-)
+from tools.mocks.patient_profiles import extract_patient_id, get_mock_profile
 from tools.registry import configure_tools, reset_registry
 
 GOLDEN_CASES_DIR = Path(__file__).parent / "cases"
@@ -227,22 +219,25 @@ def _build_override_fhir_client(overrides: dict[str, Any]) -> FhirClient:
     }
 
     async def mock_get(path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+        patient_id = extract_patient_id(path, params)
+        profile = get_mock_profile(patient_id)
+
         if path.startswith("Patient/"):
-            return MOCK_PATIENT
+            return profile["patient"]
         if path == "Condition" or path.startswith("Condition"):
-            return MOCK_CONDITIONS_BUNDLE
+            return profile["conditions"]
         if path == "AllergyIntolerance" or path.startswith("AllergyIntolerance"):
-            return MOCK_ALLERGIES_BUNDLE
+            return profile["allergies"]
         if path == "MedicationRequest" or path.startswith("MedicationRequest"):
             return override_bundle
         if path == "Observation" or path.startswith("Observation"):
-            return MOCK_VITALS_BUNDLE
+            return profile["vitals"]
         if path == "Encounter" or path.startswith("Encounter"):
-            return MOCK_ENCOUNTERS_BUNDLE
+            return profile["encounters"]
         if path == "Practitioner" or path.startswith("Practitioner"):
-            return MOCK_PRACTITIONERS_BUNDLE
+            return profile["practitioners"]
         if path == "Appointment" or path.startswith("Appointment"):
-            return MOCK_APPOINTMENTS_BUNDLE
+            return profile["appointments"]
         return {"resourceType": "Bundle", "type": "searchset", "total": 0, "entry": []}
 
     client.get = AsyncMock(side_effect=mock_get)  # type: ignore[method-assign]

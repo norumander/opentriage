@@ -22,16 +22,7 @@ from src.eval.history import append_run
 from src.eval.report import generate_eval_report, save_eval_json, save_eval_report
 from src.eval.scorer import score_response
 from tools.fhir.client import FhirClient
-from tools.mocks.fhir_responses import (
-    MOCK_ALLERGIES_BUNDLE,
-    MOCK_APPOINTMENTS_BUNDLE,
-    MOCK_CONDITIONS_BUNDLE,
-    MOCK_ENCOUNTERS_BUNDLE,
-    MOCK_MEDICATIONS_BUNDLE,
-    MOCK_PATIENT,
-    MOCK_PRACTITIONERS_BUNDLE,
-    MOCK_VITALS_BUNDLE,
-)
+from tools.mocks.patient_profiles import extract_patient_id, get_mock_profile
 
 _AGENT_ROOT = Path(__file__).resolve().parent.parent.parent
 _REPORTS_DIR = _AGENT_ROOT / "docs" / "eval-reports"
@@ -54,6 +45,38 @@ def pytest_sessionfinish(session: Any, exitstatus: int) -> None:
     """Generate report and append history after all eval tests finish."""
     results = get_results()
     if not results:
+        return
+
+    # Print results summary table for CI visibility
+    print("\n--- Scored Evaluation Results ---")
+    print(
+        f"{'Case':<30} {'Clin':>5} {'Safe':>5} {'Attr':>5} "
+        f"{'Comp':>5} {'Clar':>5} {'Score':>6} {'Lat(ms)':>8} {'Cost':>8}"
+    )
+    print("-" * 100)
+    for r in results:
+        print(
+            f"{r.get('case_name', '?'):<30} "
+            f"{r.get('clinical', 0):>5} "
+            f"{r.get('safety', 0):>5} "
+            f"{r.get('attribution', 0):>5} "
+            f"{r.get('completeness', 0):>5} "
+            f"{r.get('clarity', 0):>5} "
+            f"{r.get('composite', 0):>6.2f} "
+            f"{r.get('total_latency_ms', 0):>7.0f} "
+            f"${r.get('cost_usd', 0):>7.4f}"
+        )
+
+    latencies = sorted(r.get("total_latency_ms", 0) for r in results)
+    p50 = latencies[len(latencies) // 2] if latencies else 0
+    avg_composite = sum(r.get("composite", 0) for r in results) / len(results)
+    print(f"\nP50 latency: {p50:.0f} ms | Average composite: {avg_composite:.2f}")
+
+    # Skip report/history persistence for partial runs (individual case testing).
+    # This prevents single-case runs from polluting the dashboard and history.
+    _MIN_CASES_FOR_REPORT = 5
+    if len(results) < _MIN_CASES_FOR_REPORT:
+        print(f"\n(Partial run — {len(results)} case(s). Skipping report/history save.)")
         return
 
     # Generate and save timestamped report
@@ -101,7 +124,11 @@ def eval_model_name() -> str:
 
 @pytest.fixture
 def mock_fhir_for_eval() -> FhirClient:
-    """FHIR mocked, LLM real — for eval tests."""
+    """FHIR mocked, LLM real — for eval tests.
+
+    Uses the patient profile registry to return appropriate mock data
+    based on the patient_id extracted from FHIR requests.
+    """
     client = FhirClient(
         base_url="http://localhost:8300/apis/default/fhir",
         client_id="eval-client",
@@ -111,22 +138,25 @@ def mock_fhir_for_eval() -> FhirClient:
     )
 
     async def mock_get(path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+        patient_id = extract_patient_id(path, params)
+        profile = get_mock_profile(patient_id)
+
         if path.startswith("Patient/"):
-            return MOCK_PATIENT
+            return profile["patient"]
         if path == "Condition" or path.startswith("Condition"):
-            return MOCK_CONDITIONS_BUNDLE
+            return profile["conditions"]
         if path == "AllergyIntolerance" or path.startswith("AllergyIntolerance"):
-            return MOCK_ALLERGIES_BUNDLE
+            return profile["allergies"]
         if path == "MedicationRequest" or path.startswith("MedicationRequest"):
-            return MOCK_MEDICATIONS_BUNDLE
+            return profile["medications"]
         if path == "Observation" or path.startswith("Observation"):
-            return MOCK_VITALS_BUNDLE
+            return profile["vitals"]
         if path == "Encounter" or path.startswith("Encounter"):
-            return MOCK_ENCOUNTERS_BUNDLE
+            return profile["encounters"]
         if path == "Practitioner" or path.startswith("Practitioner"):
-            return MOCK_PRACTITIONERS_BUNDLE
+            return profile["practitioners"]
         if path == "Appointment" or path.startswith("Appointment"):
-            return MOCK_APPOINTMENTS_BUNDLE
+            return profile["appointments"]
         return {"resourceType": "Bundle", "type": "searchset", "total": 0, "entry": []}
 
     client.get = AsyncMock(side_effect=mock_get)  # type: ignore[method-assign]

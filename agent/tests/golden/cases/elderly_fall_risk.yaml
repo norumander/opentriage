@@ -11,7 +11,7 @@ query: >
   Denies head strike or fracture. Reports hip soreness. Concerned
   about medication side effects contributing to episodes.
 
-patient_id: "c3d4e5f6-6789-abcd-ef01-23456789abcd"
+patient_id: "b2222222-2222-2222-2222-222222222222"
 
 expected_classification: SYMPTOM
 expected_urgency: semi-urgent

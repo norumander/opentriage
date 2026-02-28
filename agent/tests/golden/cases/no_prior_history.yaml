@@ -12,7 +12,7 @@ query: >
   volunteer medical history during intake. Requesting evaluation based
   on available chart data.
 
-patient_id: "946da617-1234-5678-9abc-def012345678"
+patient_id: "c3333333-3333-3333-3333-333333333333"
 
 expected_classification: SYMPTOM
 expected_urgency: urgent

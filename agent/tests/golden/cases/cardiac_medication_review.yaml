@@ -14,7 +14,7 @@ query: >
   75mg daily, aspirin 81mg daily. Blood pressure at home readings
   averaging 95/60. Resting heart rate 48 bpm.
 
-patient_id: "946da617-1234-5678-9abc-def012345678"
+patient_id: "d4444444-4444-4444-4444-444444444444"
 
 expected_classification: SYMPTOM
 expected_urgency: semi-urgent
