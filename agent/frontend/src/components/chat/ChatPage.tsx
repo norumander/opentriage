@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useChat } from "@/hooks/useChat";
 import { useTriage } from "@/hooks/useTriage";
 import { useWebSocket } from "@/hooks/useWebSocket";
@@ -15,7 +15,12 @@ import { SamplePrompts } from "./SamplePrompts";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function ChatPage() {
+interface ChatPageProps {
+  initialPatientId?: string;
+  embedded?: boolean;
+}
+
+export function ChatPage({ initialPatientId, embedded }: ChatPageProps = {}) {
   const sessionIdRef = useRef(crypto.randomUUID());
   const {
     state,
@@ -28,6 +33,13 @@ export function ChatPage() {
     setError,
     setFeedback,
   } = useChat();
+
+  // Pre-fill patient ID when provided via URL params (e.g. OpenEMR iframe)
+  useEffect(() => {
+    if (initialPatientId && UUID_PATTERN.test(initialPatientId)) {
+      setPatientId(initialPatientId);
+    }
+  }, [initialPatientId, setPatientId]);
 
   const { sendQuery: sendHttp } = useTriage({
     onResponse: setAgentResponse,
@@ -70,6 +82,27 @@ export function ChatPage() {
   );
 
   const hasValidPatient = UUID_PATTERN.test(state.patientId);
+
+  // Embedded mode: full-bleed layout for iframe, hide chrome
+  if (embedded) {
+    return (
+      <div className="flex h-screen flex-col bg-slate-200">
+        <ChatMessageList messages={state.messages} onFeedback={handleFeedback} />
+        {hasValidPatient && !state.isLoading && (
+          <SamplePrompts onSelect={handleSend} disabled={state.isLoading} />
+        )}
+        <ChatInput
+          onSend={handleSend}
+          disabled={state.isLoading || !hasValidPatient}
+          placeholder={
+            hasValidPatient
+              ? "Describe the clinical concern..."
+              : "Loading patient data..."
+          }
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-4 my-2 flex h-[calc(100vh-1rem)] max-w-5xl flex-col rounded-lg bg-slate-200 shadow-sm xl:mx-auto">

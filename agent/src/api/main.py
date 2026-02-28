@@ -20,7 +20,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from src.api.middleware import add_middleware
 from src.api.routes import router
 
-load_dotenv()
+load_dotenv(override=True)
 
 logger = logging.getLogger(__name__)
 

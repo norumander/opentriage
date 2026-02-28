@@ -1,0 +1,4 @@
+OpenTriage - Clinical Decision Support
+
+Embeds the OpenTriage clinical triage agent into the patient chart,
+providing AI-powered clinical decision support using patient FHIR data.
