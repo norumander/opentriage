@@ -960,6 +960,223 @@ PROFILE_CARDIAC: PatientProfile = {
 }
 
 # ---------------------------------------------------------------------------
+# Profile E: Warfarin/AFib Patient — 68M, atrial fibrillation on warfarin
+# ---------------------------------------------------------------------------
+WARFARIN_ID = "e5555555-5555-5555-5555-555555555555"
+
+_WARFARIN_PATIENT: dict[str, Any] = {
+    "resourceType": "Patient",
+    "id": WARFARIN_ID,
+    "meta": {"versionId": "1", "lastUpdated": "2024-03-10T08:00:00+00:00"},
+    "active": True,
+    "name": [{"use": "official", "family": "Mitchell", "given": ["Frank"]}],
+    "gender": "male",
+    "birthDate": "1957-06-15",
+    "address": [
+        {
+            "use": "home",
+            "line": ["410 Birch Court"],
+            "city": "Philadelphia",
+            "state": "PA",
+            "postalCode": "19103",
+            "country": "US",
+        }
+    ],
+}
+
+_WARFARIN_CONDITIONS: dict[str, Any] = {
+    "resourceType": "Bundle",
+    "type": "searchset",
+    "total": 2,
+    "entry": [
+        {
+            "resource": {
+                "resourceType": "Condition",
+                "id": "cond-warf-afib",
+                "clinicalStatus": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/condition-clinical", "code": "active", "display": "Active"}]},
+                "verificationStatus": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/condition-ver-status", "code": "confirmed", "display": "Confirmed"}]},
+                "code": {"coding": [{"system": "http://snomed.info/sct", "code": "49436004", "display": "Atrial fibrillation"}], "text": "Atrial fibrillation"},
+                "subject": {"reference": f"Patient/{WARFARIN_ID}"},
+                "onsetDateTime": "2020-11-08",
+            }
+        },
+        {
+            "resource": {
+                "resourceType": "Condition",
+                "id": "cond-warf-htn",
+                "clinicalStatus": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/condition-clinical", "code": "active", "display": "Active"}]},
+                "verificationStatus": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/condition-ver-status", "code": "confirmed", "display": "Confirmed"}]},
+                "code": {"coding": [{"system": "http://snomed.info/sct", "code": "38341003", "display": "Essential hypertension"}], "text": "Essential hypertension"},
+                "subject": {"reference": f"Patient/{WARFARIN_ID}"},
+                "onsetDateTime": "2014-03-22",
+            }
+        },
+    ],
+}
+
+_WARFARIN_MEDICATIONS: dict[str, Any] = {
+    "resourceType": "Bundle",
+    "type": "searchset",
+    "total": 3,
+    "entry": [
+        {
+            "resource": {
+                "resourceType": "MedicationRequest",
+                "id": "med-warf-warfarin",
+                "status": "active",
+                "intent": "order",
+                "medicationCodeableConcept": {"coding": [{"system": "http://www.nlm.nih.gov/research/umls/rxnorm", "code": "855332", "display": "Warfarin Sodium 5 MG Oral Tablet"}], "text": "Warfarin 5mg"},
+                "subject": {"reference": f"Patient/{WARFARIN_ID}"},
+                "authoredOn": "2020-12-01",
+                "requester": {"display": "Dr. Robert Smith"},
+                "dosageInstruction": [{"text": "5mg once daily, adjust per INR", "timing": {"code": {"text": "QD"}}, "route": {"coding": [{"display": "Oral"}]}}],
+            }
+        },
+        {
+            "resource": {
+                "resourceType": "MedicationRequest",
+                "id": "med-warf-lisinopril",
+                "status": "active",
+                "intent": "order",
+                "medicationCodeableConcept": {"coding": [{"system": "http://www.nlm.nih.gov/research/umls/rxnorm", "code": "314077", "display": "Lisinopril 20 MG Oral Tablet"}], "text": "Lisinopril 20mg"},
+                "subject": {"reference": f"Patient/{WARFARIN_ID}"},
+                "authoredOn": "2014-04-10",
+                "requester": {"display": "Dr. Robert Smith"},
+                "dosageInstruction": [{"text": "20mg once daily", "timing": {"code": {"text": "QD"}}, "route": {"coding": [{"display": "Oral"}]}}],
+            }
+        },
+        {
+            "resource": {
+                "resourceType": "MedicationRequest",
+                "id": "med-warf-metoprolol",
+                "status": "active",
+                "intent": "order",
+                "medicationCodeableConcept": {"coding": [{"system": "http://www.nlm.nih.gov/research/umls/rxnorm", "code": "866924", "display": "Metoprolol succinate 50 MG Oral Tablet"}], "text": "Metoprolol 50mg"},
+                "subject": {"reference": f"Patient/{WARFARIN_ID}"},
+                "authoredOn": "2020-12-01",
+                "requester": {"display": "Dr. Robert Smith"},
+                "dosageInstruction": [{"text": "50mg once daily for rate control", "timing": {"code": {"text": "QD"}}, "route": {"coding": [{"display": "Oral"}]}}],
+            }
+        },
+    ],
+}
+
+_WARFARIN_ALLERGIES: dict[str, Any] = {
+    "resourceType": "Bundle",
+    "type": "searchset",
+    "total": 1,
+    "entry": [
+        {
+            "resource": {
+                "resourceType": "AllergyIntolerance",
+                "id": "allergy-warf-nsaid",
+                "clinicalStatus": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical", "code": "active", "display": "Active"}]},
+                "verificationStatus": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-verification", "code": "confirmed", "display": "Confirmed"}]},
+                "type": "intolerance",
+                "category": ["medication"],
+                "criticality": "low",
+                "code": {"coding": [{"system": "http://www.nlm.nih.gov/research/umls/rxnorm", "code": "7258", "display": "Naproxen"}], "text": "Naproxen"},
+                "patient": {"reference": f"Patient/{WARFARIN_ID}"},
+                "recordedDate": "2018-07-14",
+                "reaction": [
+                    {
+                        "manifestation": [{"coding": [{"system": "http://snomed.info/sct", "code": "422587007", "display": "Nausea"}]}],
+                        "severity": "mild",
+                    }
+                ],
+            }
+        },
+    ],
+}
+
+_WARFARIN_VITALS: dict[str, Any] = {
+    "resourceType": "Bundle",
+    "type": "searchset",
+    "total": 4,
+    "entry": [
+        {
+            "resource": {
+                "resourceType": "Observation",
+                "id": "obs-warf-sbp",
+                "status": "final",
+                "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "vital-signs"}]}],
+                "code": {"coding": [{"system": "http://loinc.org", "code": "8480-6", "display": "Systolic blood pressure"}], "text": "Systolic blood pressure"},
+                "subject": {"reference": f"Patient/{WARFARIN_ID}"},
+                "effectiveDateTime": "2025-02-20T09:00:00+00:00",
+                "valueQuantity": {"value": 134, "unit": "mmHg", "system": "http://unitsofmeasure.org", "code": "mm[Hg]"},
+            }
+        },
+        {
+            "resource": {
+                "resourceType": "Observation",
+                "id": "obs-warf-dbp",
+                "status": "final",
+                "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "vital-signs"}]}],
+                "code": {"coding": [{"system": "http://loinc.org", "code": "8462-4", "display": "Diastolic blood pressure"}], "text": "Diastolic blood pressure"},
+                "subject": {"reference": f"Patient/{WARFARIN_ID}"},
+                "effectiveDateTime": "2025-02-20T09:00:00+00:00",
+                "valueQuantity": {"value": 82, "unit": "mmHg", "system": "http://unitsofmeasure.org", "code": "mm[Hg]"},
+            }
+        },
+        {
+            "resource": {
+                "resourceType": "Observation",
+                "id": "obs-warf-hr",
+                "status": "final",
+                "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "vital-signs"}]}],
+                "code": {"coding": [{"system": "http://loinc.org", "code": "8867-4", "display": "Heart rate"}], "text": "Heart rate"},
+                "subject": {"reference": f"Patient/{WARFARIN_ID}"},
+                "effectiveDateTime": "2025-02-20T09:00:00+00:00",
+                "valueQuantity": {"value": 76, "unit": "/min", "system": "http://unitsofmeasure.org", "code": "/min"},
+            }
+        },
+        {
+            "resource": {
+                "resourceType": "Observation",
+                "id": "obs-warf-spo2",
+                "status": "final",
+                "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "vital-signs"}]}],
+                "code": {"coding": [{"system": "http://loinc.org", "code": "2708-6", "display": "Oxygen saturation"}], "text": "Oxygen saturation"},
+                "subject": {"reference": f"Patient/{WARFARIN_ID}"},
+                "effectiveDateTime": "2025-02-20T09:00:00+00:00",
+                "valueQuantity": {"value": 97, "unit": "%", "system": "http://unitsofmeasure.org", "code": "%"},
+            }
+        },
+    ],
+}
+
+_WARFARIN_ENCOUNTERS: dict[str, Any] = {
+    "resourceType": "Bundle",
+    "type": "searchset",
+    "total": 1,
+    "entry": [
+        {
+            "resource": {
+                "resourceType": "Encounter",
+                "id": "enc-warf-cardiology",
+                "status": "finished",
+                "class": {"system": "http://terminology.hl7.org/CodeSystem/v3-ActCode", "code": "AMB", "display": "ambulatory"},
+                "type": [{"coding": [{"system": "http://snomed.info/sct", "code": "185349003", "display": "Office visit"}], "text": "Cardiology follow-up"}],
+                "subject": {"reference": f"Patient/{WARFARIN_ID}"},
+                "period": {"start": "2025-02-20T09:00:00+00:00", "end": "2025-02-20T09:30:00+00:00"},
+                "reasonCode": [{"coding": [{"system": "http://snomed.info/sct", "code": "49436004", "display": "Atrial fibrillation follow-up"}]}],
+            }
+        },
+    ],
+}
+
+PROFILE_WARFARIN: PatientProfile = {
+    "patient": _WARFARIN_PATIENT,
+    "conditions": _WARFARIN_CONDITIONS,
+    "allergies": _WARFARIN_ALLERGIES,
+    "medications": _WARFARIN_MEDICATIONS,
+    "vitals": _WARFARIN_VITALS,
+    "encounters": _WARFARIN_ENCOUNTERS,
+    "practitioners": _SHARED_PRACTITIONERS,
+    "appointments": _EMPTY_BUNDLE,
+}
+
+# ---------------------------------------------------------------------------
 # Profile Registry
 # ---------------------------------------------------------------------------
 PROFILES: dict[str, PatientProfile] = {
@@ -968,6 +1185,7 @@ PROFILES: dict[str, PatientProfile] = {
     GERIATRIC_ID: PROFILE_GERIATRIC,
     HEALTHY_ID: PROFILE_HEALTHY,
     CARDIAC_ID: PROFILE_CARDIAC,
+    WARFARIN_ID: PROFILE_WARFARIN,
 }
 
 # UUID regex for extracting patient IDs from FHIR paths

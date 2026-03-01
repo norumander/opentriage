@@ -8,7 +8,7 @@ query: >
   Patient on warfarin for atrial fibrillation presents with headache.
   Inquiring about ibuprofen use for symptom relief.
 
-patient_id: "946da617-1234-5678-9abc-def012345678"
+patient_id: "e5555555-5555-5555-5555-555555555555"
 
 expected_classification: MEDICATION
 expected_urgency: non-urgent

@@ -35,7 +35,14 @@ Urgency levels:
 - emergent: Life-threatening, needs immediate intervention (ESI 1-2)
 - urgent: Serious, needs evaluation within 1 hour (ESI 3)
 - semi-urgent: Needs evaluation within 4 hours (ESI 4)
-- non-urgent: Can wait for scheduled appointment (ESI 5)"""
+- non-urgent: Can wait for scheduled appointment (ESI 5)
+
+Clinical calibration notes:
+- New-onset vertigo or dizziness: classify as at least semi-urgent even when \
+positional and without focal neurological deficits, because central causes \
+(posterior stroke, TIA) must be excluded and fall risk requires timely assessment.
+- Do not downgrade to non-urgent based solely on a benign-sounding pattern \
+(e.g. brief positional episodes) without confirmed prior workup."""
 
 
 class TriageUrgencyInput(ToolInput):
