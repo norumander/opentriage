@@ -345,7 +345,7 @@ an OpenEMR dependency.
 |--------|------------------------------------------|------------------|
 | Scope | Tests *this* agent's pipeline | Tests *any* adapter via Protocol |
 | FHIR data | Mocked or live OpenEMR | 6 bundled mock patient profiles |
-| Test cases | 54 golden YAML | 60 curated YAML (superset) |
+| Test cases | 60 golden YAML | 60 curated YAML (matching) |
 | Entry point | `pytest -m eval` / `pytest -m golden` | `opentriage-evals run <adapter>` |
 | Dashboard | Frontend `/eval` route | `opentriage-evals view` (standalone HTML) |
 | CI | `.github/workflows/agent-tests.yml` | Own CI in opentriage-evals repo |

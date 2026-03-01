@@ -30,7 +30,7 @@ an input query, expected classification, expected urgency, and required
 elements in the response. Golden tests use mocked LLM calls — they validate
 the agent pipeline mechanics, not LLM quality.
 
-**Overall: 54 cases (including 2 dosage-checking cases)**
+**Overall: 60 cases**
 
 Run with: `pytest -m golden tests/golden/ -v`
 
@@ -102,7 +102,7 @@ opentriage-evals run examples.anthropic_adapter:AnthropicAdapter
 opentriage-evals view
 ```
 
-The standalone framework includes 60 YAML test cases (a superset of the 54
+The standalone framework includes 60 YAML test cases (matching the 60
 in-tree golden cases), 6 mock FHIR patient profiles, and example adapters for
 echo, Anthropic, and HTTP endpoints. See the
 [opentriage-evals README](../../../opentriage-evals/README.md) for full

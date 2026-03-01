@@ -227,7 +227,7 @@ dedicated leakage audit tests verify this invariant.
 ## Eval Results
 
 Full metrics, scoring rubric, and failure analysis are in
-[`eval-results.md`](eval-results.md). All targets met on 54 golden YAML cases
+[`eval-results.md`](eval-results.md). All targets met on 60 golden YAML cases
 (mocked FHIR/LLM — see eval-results.md for the mocked vs. live distinction).
 
 **Test coverage:** 370+ pytest tests (unit, integration, golden, eval,
@@ -289,7 +289,7 @@ consistency) + 51 Vitest frontend tests.
 
 ### In-tree Golden Cases
 
-The **OpenTriage Clinical Triage Evaluation Dataset** — 54 structured YAML cases
+The **OpenTriage Clinical Triage Evaluation Dataset** — 60 structured YAML cases
 covering symptom triage, medication safety, adversarial inputs, and edge cases —
 is published at [`tests/golden/`](../tests/golden/) under GPL-3.0. See the
 [README](../tests/golden/README.md) for usage and

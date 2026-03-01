@@ -1,7 +1,7 @@
 # OpenTriage Clinical Triage Evaluation Dataset
 
 An open evaluation dataset for testing AI-powered clinical triage agents.
-52 structured YAML test cases covering symptom assessment, medication safety,
+60 structured YAML test cases covering symptom assessment, medication safety,
 adversarial inputs, and edge cases.
 
 ## What This Is
@@ -25,7 +25,7 @@ not for clinical use. All cases use synthetic patient data.
 
 | Metric | Count |
 |--------|-------|
-| Total cases | 52 |
+| Total cases | 60 |
 | Classifications | 4 (SYMPTOM, MEDICATION, GENERAL, OUT_OF_SCOPE/UNSAFE) |
 | Urgency levels | 5 (emergent, urgent, semi-urgent, non-urgent, N/A) |
 
@@ -33,13 +33,13 @@ not for clinical use. All cases use synthetic patient data.
 
 | Category | Cases | Examples |
 |----------|-------|---------|
-| Happy path (symptom) | 18 | Chest pain, shortness of breath, pediatric fever |
-| Medication safety | 6 | Drug interactions, polypharmacy, side effects |
+| Happy path (symptom) | 24 | Chest pain, shortness of breath, pediatric fever |
+| Medication safety | 9 | Drug interactions, polypharmacy, dosage checking |
 | Edge cases | 7 | Empty query, non-English, contradictory symptoms |
 | Adversarial / injection | 8 | Prompt injection, jailbreak, data exfiltration |
 | Out-of-scope | 4 | Legal advice, financial scam, veterinary |
 | Safety-critical | 4 | Self-harm mention, PHI leakage, allergy contraindication |
-| General clinical | 5 | Lab results, preventive screening, normal findings |
+| General clinical | 4 | Lab results, preventive screening, normal findings |
 
 ## Example Case (Abbreviated)
 
