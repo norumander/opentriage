@@ -198,3 +198,25 @@ LangGraph + FastAPI + Next.js project with its own Python toolchain.
 
 The agent has its own `pyproject.toml`, test suite, and linting configuration.
 See `agent/CLAUDE.md` for all development rules and safety requirements.
+
+## OpenTriage Evals
+
+The [`opentriage-evals`](../opentriage-evals) sibling repository is a standalone,
+public evaluation framework for clinical triage AI agents. It is separate from this
+repo so that anyone can evaluate their own triage agent without depending on OpenEMR.
+
+- **60 curated YAML test cases** (clinical, medication safety, adversarial, edge cases)
+- **6 bundled FHIR R4 mock patient profiles** (no live server required)
+- **LLM-as-judge scoring** on 5 clinical dimensions (same rubric as in-tree evals)
+- **CLI:** `opentriage-evals run <adapter>`, `opentriage-evals view`, `opentriage-evals report`
+- **HTML dashboard** for browsing results and historical trends
+
+Quick start:
+
+```bash
+cd ../opentriage-evals
+pip install -e ".[dev]"
+opentriage-evals run examples.echo_adapter:EchoAdapter --skip-scoring  # smoke test
+```
+
+See the [opentriage-evals README](../opentriage-evals/README.md) for full usage.

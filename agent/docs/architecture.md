@@ -287,11 +287,35 @@ consistency) + 51 Vitest frontend tests.
 
 ## Open Source Contribution
 
+### In-tree Golden Cases
+
 The **OpenTriage Clinical Triage Evaluation Dataset** — 54 structured YAML cases
 covering symptom triage, medication safety, adversarial inputs, and edge cases —
 is published at [`tests/golden/`](../tests/golden/) under GPL-3.0. See the
 [README](../tests/golden/README.md) for usage and
 [SCHEMA](../tests/golden/SCHEMA.md) for the field specification.
+
+### opentriage-evals (Standalone Evaluation Framework)
+
+The [`opentriage-evals`](../../../opentriage-evals) repository is a standalone,
+public evaluation harness for clinical triage AI agents. It packages the eval
+methodology (LLM-as-judge scoring, trend tracking, regression detection) into a
+reusable CLI tool that works with **any** triage system — not just OpenTriage.
+
+Key features:
+- **60 curated YAML test cases** (superset of the in-tree golden cases)
+- **6 bundled FHIR R4 mock patient profiles** — evaluations run without a live
+  FHIR server
+- **Adapter protocol** — implement a single `async triage()` method to plug in
+  any agent
+- **CLI:** `opentriage-evals run`, `view`, `report`
+- **HTML dashboard** with per-case scores, historical trends, and regression
+  detection
+- **Example adapters:** echo (smoke test), Anthropic (direct Claude), HTTP
+  (endpoint caller)
+
+This separation means external teams can evaluate their own triage agents without
+depending on OpenEMR or the OpenTriage agent codebase.
 
 ## Cost Model
 

@@ -332,7 +332,37 @@ grep '"gitBranch":"<branch>"' <transcript>.jsonl | \
 - Cost tracking is required for budget alerts and optimization decisions
 - AI logs provide audit trail for safety-critical code changes
 
-## 11. Migration Paths
+## 11. OpenTriage Evals (Standalone)
+
+The [`opentriage-evals`](../../opentriage-evals) sibling repository provides a
+standalone, public evaluation harness for any clinical triage agent. It is
+separate from this repo so external teams can evaluate their own agents without
+an OpenEMR dependency.
+
+**Key differences from in-tree evals:**
+
+| Aspect | In-tree (`tests/eval/`, `tests/golden/`) | opentriage-evals |
+|--------|------------------------------------------|------------------|
+| Scope | Tests *this* agent's pipeline | Tests *any* adapter via Protocol |
+| FHIR data | Mocked or live OpenEMR | 6 bundled mock patient profiles |
+| Test cases | 54 golden YAML | 60 curated YAML (superset) |
+| Entry point | `pytest -m eval` / `pytest -m golden` | `opentriage-evals run <adapter>` |
+| Dashboard | Frontend `/eval` route | `opentriage-evals view` (standalone HTML) |
+| CI | `.github/workflows/agent-tests.yml` | Own CI in opentriage-evals repo |
+
+**Writing an adapter** for opentriage-evals:
+
+```python
+class MyAdapter:
+    async def triage(self, ctx: PatientContext) -> TriageResult:
+        # ctx provides: case_name, query, patient_id, fhir_data, metadata
+        # Return: response text, tools called, latency, cost
+```
+
+See the [opentriage-evals docs](../../opentriage-evals/docs/writing-adapters.md)
+for details on the adapter protocol and example implementations.
+
+## 12. Migration Paths
 
 Documented future migrations (do not implement prematurely):
 - **Checkpointing:** LangGraph memory → PostgreSQL persistence
@@ -341,7 +371,7 @@ Documented future migrations (do not implement prematurely):
 - **Multi-agent:** Single graph → supervisor + specialist agents
 - **Frontend:** Next.js chat UI → embedded OpenEMR widget
 
-## 12. Current Status
+## 13. Current Status
 
 Build priority (M0 bootstrap):
 - [x] Phase 1: Directory scaffold and project config

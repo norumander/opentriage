@@ -50,6 +50,17 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added (opentriage-evals Standalone Framework — 2026-03-01)
+- [`opentriage-evals`](../../opentriage-evals) published as a standalone public
+  evaluation framework for clinical triage AI agents
+- 60 curated YAML test cases (superset of in-tree 54 golden cases)
+- 6 bundled FHIR R4 mock patient profiles (no live server required)
+- Adapter protocol — any agent implements `async triage()` to be evaluated
+- CLI: `opentriage-evals run`, `view`, `report`
+- HTML dashboard with per-case scores, historical trends, regression detection
+- Example adapters: echo (smoke test), Anthropic (Claude), HTTP (endpoint)
+- Docs updated: root CLAUDE.md, agent/CLAUDE.md, architecture.md, eval-results.md
+
 ### Added (Eval Infrastructure Overhaul — 2026-02-24)
 - CI workflow (`eval.yml`) running golden + scored evals on push to agent/
 - `src/eval/report.py` — Markdown report generation with per-case breakdown

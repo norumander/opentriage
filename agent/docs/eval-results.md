@@ -80,3 +80,30 @@ pytest -m eval tests/eval/test_triage_accuracy.py -v -s
 # Cost budget check (requires API key)
 pytest -m eval tests/eval/test_cost_budget.py -v -s
 ```
+
+## opentriage-evals (Standalone Evaluation)
+
+For evaluating **any** triage agent (not just OpenTriage), use the standalone
+[`opentriage-evals`](../../../opentriage-evals) framework. It uses the same
+5-dimension LLM-as-judge rubric documented above but packages it as a reusable
+CLI with bundled FHIR mock data and an adapter protocol.
+
+```bash
+cd ../../../opentriage-evals
+pip install -e ".[dev]"
+
+# Smoke test (no API key needed)
+opentriage-evals run examples.echo_adapter:EchoAdapter --skip-scoring
+
+# Full scored eval with Claude
+opentriage-evals run examples.anthropic_adapter:AnthropicAdapter
+
+# View results dashboard
+opentriage-evals view
+```
+
+The standalone framework includes 60 YAML test cases (a superset of the 54
+in-tree golden cases), 6 mock FHIR patient profiles, and example adapters for
+echo, Anthropic, and HTTP endpoints. See the
+[opentriage-evals README](../../../opentriage-evals/README.md) for full
+documentation.
